@@ -1,0 +1,51 @@
+# Source classes: how much an item counts and how it behaves in fusion.
+#   weight          multiplier on item confidence
+#   role            starter (can open a cluster) | corroborator (only adds to one)
+#                   | amplifier (scales an existing cluster; never counts as a class)
+#   tau_hours       exponential decay time constant
+#   retention_hours raw rows deleted after this
+classes:
+  official:   {weight: 1.0,  role: starter,      tau_hours: 24, retention_hours: 72}
+  aircraft:   {weight: 0.85, role: starter,      tau_hours: 6,  retention_hours: 72}
+  news:       {weight: 0.8,  role: starter,      tau_hours: 24, retention_hours: 72}
+  consulate:  {weight: 0.75, role: starter,      tau_hours: 24, retention_hours: 72}
+  civic:      {weight: 0.7,  role: starter,      tau_hours: 24, retention_hours: 72}
+  social:     {weight: 0.45, role: starter,      tau_hours: 12, retention_hours: 72}
+  calls:      {weight: 0.3,  role: corroborator, tau_hours: 6,  retention_hours: 72}
+  roads:      {weight: 0.25, role: corroborator, tau_hours: 6,  retention_hours: 72}
+  volume:     {weight: 0.2,  role: amplifier,    tau_hours: 6,  retention_hours: 72}
+
+scoring:
+  freshness_hours: 72        # ignore items published earlier than this
+  window_hours: 72           # how far back fusion looks
+  min_signal: 0.25           # decayed weight*confidence a class needs to count
+  amplifier_boost: 0.15      # max confidence boost from amplifiers
+  publish_signals: 20        # recent signals listed on the page
+
+# Sources. Every feed URL below must be checked by hand before enabling;
+# outlets change feed paths without notice.
+sources:
+  - id: gnews-en
+    kind: rss
+    url: "https://news.google.com/rss/search?q=ICE+(Georgia+OR+Atlanta)+when:3d&hl=en-US&gl=US&ceid=US:en"
+    source_class: news
+    every_minutes: 15
+
+  - id: gnews-es
+    kind: rss
+    url: "https://news.google.com/rss/search?q=(ICE+OR+inmigraci%C3%B3n+OR+redada)+(Georgia+OR+Atlanta)+when:3d&hl=es-419&gl=US&ceid=US:es-419"
+    source_class: news
+    every_minutes: 15
+
+  # Local Spanish-language outlets: add their RSS feeds here once verified.
+  # - id: example-es-outlet
+  #   kind: rss
+  #   url: "https://example.com/feed/"
+  #   source_class: news
+  #   georgia_only: true
+
+  # Official statements: DHS/ICE newsroom and Georgia city/county pages with RSS.
+  # - id: ice-newsroom
+  #   kind: rss
+  #   url: "VERIFY"
+  #   source_class: official

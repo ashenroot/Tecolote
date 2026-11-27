@@ -1,0 +1,52 @@
+# All patterns are regular expressions matched against normalized text:
+# lowercase, accents removed ("inmigración" -> "inmigracion").
+# The uppercase word "ICE" is also matched separately, case-sensitively.
+
+prefilter:
+  - '\bimmigration (and customs enforcement|agents?|officers?|enforcement|raids?|sweep)'
+  - '\bdeportation (officers?|agents?|operation)'
+  - '\bborder patrol\b'
+  - '\bla migra\b'
+  - '\bredadas?\b'
+  - '\binmigracion\b'
+  - '\bagentes federales\b'
+  - '\bdeportacion(es)?\b'
+
+types:
+  raid:
+    - '\braids?\b'
+    - '\bsweeps?\b'
+    - '\bredadas?\b'
+    - '\boperativos?\b'
+  checkpoint:
+    - '\bcheckpoints?\b'
+    - '\broadblocks?\b'
+    - '\bretenes\b|\breten\b'
+  arrest:
+    - '\b(arrested|detained|apprehended|taken into custody)\b'
+    - '\b(arrestad|detenid)[oa]s?\b'
+  sighting:
+    - '\b(spotted|seen|sighting|sightings|reported presence)\b'
+    - '\b(avistamientos?|vistos|presencia de)\b'
+  operation_announced:
+    - '\b(operation|surge) (in|across|targeting)\b'
+    - '\boperacion\b'
+
+# Reject items that are about policy, courts or politics, unless they also
+# describe a raid.
+exclude:
+  - '\b(lawsuit|sues|sued|ruling|judge|court of appeals|legislation|bill would|senate|congress)\b'
+  - '\b(demanda|fallo|juez|legislacion|proyecto de ley)\b'
+  - '\b(opinion|editorial|op-ed)\b'
+
+# Wording that marks a report as unverified halves its confidence.
+hedges:
+  - '\b(unconfirmed|rumou?rs?|unverified|alleged sightings?)\b'
+  - '\b(no confirmad[oa]s?|rumores?|sin confirmar)\b'
+
+base_confidence:
+  raid: 0.8
+  checkpoint: 0.7
+  arrest: 0.7
+  sighting: 0.5
+  operation_announced: 0.75

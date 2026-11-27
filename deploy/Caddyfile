@@ -1,0 +1,22 @@
+# Caddy writes no access log unless a `log` directive is added. Keep it that way.
+__DOMAIN__ {
+	root * /var/www/tecolote
+	file_server
+
+	header {
+		Referrer-Policy no-referrer
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Permissions-Policy "geolocation=(), camera=(), microphone=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'"
+		-Server
+	}
+
+	@data path /data.json
+	header @data Cache-Control "no-store"
+}
+
+# Uncomment after installing ntfy (see README), and add a DNS record for it.
+# ntfy.__DOMAIN__ {
+# 	reverse_proxy 127.0.0.1:2586
+# }

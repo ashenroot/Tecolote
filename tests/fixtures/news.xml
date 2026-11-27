@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>fixture</title>
+<item><title>ICE agents raid Norcross worksite - Outlet A</title>
+  <link>https://example.com/a</link><description>Several workers detained in Gwinnett County, Georgia.</description>
+  <pubDate>Fri, 27 Nov 2026 15:00:00 GMT</pubDate></item>
+<item><title>ICE agents raid Norcross worksite - Outlet B</title>
+  <link>https://example.com/b</link><description>Syndicated copy of the same story.</description>
+  <pubDate>Fri, 27 Nov 2026 15:30:00 GMT</pubDate></item>
+<item><title>Reportan retén de inmigración en el condado de Coweta, Georgia</title>
+  <link>https://example.com/c</link><description>Agentes federales en la carretera.</description>
+  <pubDate>Fri, 27 Nov 2026 12:00:00 GMT</pubDate></item>
+<item><title>Judge rules on ICE detention lawsuit in Atlanta</title>
+  <link>https://example.com/d</link><description>Court ruling.</description>
+  <pubDate>Fri, 27 Nov 2026 14:00:00 GMT</pubDate></item>
+<item><title>Ice storm warning for north Georgia</title>
+  <link>https://example.com/e</link><description>Roads may freeze.</description>
+  <pubDate>Fri, 27 Nov 2026 14:00:00 GMT</pubDate></item>
+<item><title>ICE raid in Doraville last week</title>
+  <link>https://example.com/f</link><description>Old story.</description>
+  <pubDate>Sat, 21 Nov 2026 14:00:00 GMT</pubDate></item>
+<item><title>Arrestado por ICE en Boston días después de ganar la lotería - Telemundo Atlanta</title>
+  <link>https://example.com/g</link><description>Arrestado por ICE en Boston  Telemundo Atlanta</description>
+  <source url="https://example.com">Telemundo Atlanta</source>
+  <pubDate>Fri, 27 Nov 2026 16:00:00 GMT</pubDate></item>
+</channel></rss>

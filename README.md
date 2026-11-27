@@ -1,0 +1,96 @@
+# Tecolote
+
+Georgia county-level awareness of immigration enforcement activity, for immigrant families. Fully automated (no crowd input), bilingual (ES/EN), single-VPS install.
+
+Tecolote polls public sources, keeps only items that describe enforcement activity in a Georgia county, fuses them into a per-county level (Bajo / Moderado / Elevado / Alto), and publishes a static page plus optional ntfy push alerts. Alerts are drafted automatically and sent only after a human approves them.
+
+## How it works
+
+```
+collectors (RSS today) → classify (keywords, optional LLM) → geo-resolve to county FIPS
+   → events table (raw, expires in 72h) → fusion (per-class decay, corroboration rules)
+   → web/data.json + county_daily aggregates → draft alerts → human approve → ntfy
+```
+
+- **Source classes** (`config/sources.yaml`) have a weight, a role and a decay time constant. *Starters* (official, aircraft, news, consulate, civic, social) can raise a level on their own. *Corroborators* (calls, roads) count only when a starter is present. *Amplifiers* (volume) add a small confidence boost.
+- **Levels:** 0 = nothing; 1 = one class; 2 = two classes; 3 = three or more, or official plus one other.
+- **Echo control:** syndicated copies of the same story (same normalized title) count once.
+- **Geo:** county names need a qualifier ("Gwinnett County", "condado de Hall"). Names shared with other states (Columbus, Athens and similar) need a Georgia cue. Outlet names in titles are stripped before resolving, so a "Telemundo Atlanta" story about Boston does not land in Fulton.
+- **Privacy:** raw events (URLs, snippets) are deleted after 72 hours. Only daily per-county aggregates are kept. The public JSON has no URLs or snippets. Caddy keeps no access logs.
+
+## Install (Ubuntu VPS)
+
+```bash
+git clone https://github.com/ashenroot/Tecolote /opt/tecolote
+sudo DOMAIN=example.org /opt/tecolote/deploy/install.sh
+sudoedit /etc/tecolote.env        # set user agent, optional ANTHROPIC_API_KEY, NTFY_*
+sudo systemctl restart tecolote
+journalctl -u tecolote -f
+```
+
+The installer creates the `tecolote` user, `/var/lib/tecolote` (SQLite + backups), `/var/www/tecolote` (static site), and the systemd unit. It also configures Caddy with automatic TLS, a nightly backup cron (03:17) and ufw.
+
+## Local development
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e '.[dev]'
+pytest
+tecolote check-config
+TECOLOTE_DB=./var/dev.db tecolote once     # one pass of every job; writes web/data.json
+python3 -m http.server -d web 8000
+```
+
+## CLI
+
+| Command | Purpose |
+|---|---|
+| `tecolote run` | scheduler loop (what systemd runs) |
+| `tecolote once` | run every job once |
+| `tecolote publish` | rebuild `data.json` now |
+| `tecolote purge` | delete expired raw events |
+| `tecolote check-config` | validate `config/` |
+| `tecolote alerts` | list pending alert drafts |
+| `tecolote approve ID` / `reject ID` | send or discard a draft |
+
+## Configuration
+
+| File | Contents |
+|---|---|
+| `config/sources.yaml` | source classes, scoring, feed list |
+| `config/keywords.yaml` | prefilter, event types, exclusions, hedge words |
+| `config/counties.yaml` | metro Atlanta set, 287(g) counties |
+| `config/places.yaml` | city → county map (Georgia-only and shared names) |
+| `config/ga_counties.csv` | all 159 counties with FIPS |
+| `/etc/tecolote.env` | secrets and paths (see `.env.example`) |
+
+## Push alerts (ntfy)
+
+Topics are per county: `<NTFY_TOPIC_PREFIX>-<fips>`, e.g. `ga-13135` for Gwinnett.
+
+1. Use ntfy.sh, or self-host on the same VPS ([docs.ntfy.sh/install](https://docs.ntfy.sh/install/)) and uncomment the `reverse_proxy` block in `deploy/Caddyfile`.
+2. If self-hosting, set `auth-default-access: read-only` so anyone can subscribe but only you can publish. Create a user and token: `ntfy user add --role=admin tecolote` then `ntfy token add tecolote`.
+3. Put `NTFY_BASE_URL` and `NTFY_TOKEN` in `/etc/tecolote.env`.
+4. Review drafts with `tecolote alerts` and send with `tecolote approve ID`.
+
+## Backup and restore
+
+Nightly `sqlite3 .backup` to `/var/lib/tecolote/backups` (14 kept). Set `BACKUP_TARGET` for an off-box rsync copy.
+
+To restore on a new VPS: run the install steps, `systemctl stop tecolote`, `gunzip` the latest backup to `/var/lib/tecolote/tecolote.db` (owned by `tecolote`), then `systemctl start tecolote`.
+
+## Before going live
+
+- [ ] Verify the Google News query results and add local Spanish-language outlets (placeholders marked `VERIFY` in `sources.yaml`).
+- [ ] Update the 287(g) list from ice.gov/identify-and-arrest/287g (the current list is incomplete).
+- [ ] Fill in the hotline number placeholder `[NÚMERO DE LÍNEA]` in `web/`.
+- [ ] Set a real `TECOLOTE_USER_AGENT` with contact info.
+
+## Roadmap
+
+- **M0–M1 (done):** scaffold, RSS collectors, classify, geo, fusion, static page, alert drafts, deploy.
+- **M2:** Bluesky and other social search (social class).
+- **M3:** aircraft (FlightRadar24 or similar API), consulate and civic-org feeds.
+- **M4:** corroborators: 511 GA road events, scanner/calls metadata.
+- **M5:** official sources: ICE newsroom and DHS releases.
+- **M6:** outreach to iceout.org about a data partnership (not scraped).

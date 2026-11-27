@@ -1,0 +1,87 @@
+"""Command line.
+
+  tecolote run              start the scheduler (what systemd runs)
+  tecolote once             run every job once, then exit
+  tecolote publish          rebuild data.json now
+  tecolote purge            delete expired raw events now
+  tecolote check-config     load and validate config/*.yaml
+  tecolote alerts           list pending alerts
+  tecolote approve ID       send alert ID to its county's ntfy topic
+  tecolote reject ID        discard alert ID
+"""
+from __future__ import annotations
+
+import argparse
+import logging
+import os
+import sys
+
+from . import config as config_mod
+from . import runner
+from .core.store import Store
+from .publish import alerts as alerts_mod
+from .publish.build_json import publish
+from .settings import Settings
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="tecolote")
+    p.add_argument("command", choices=["run", "once", "publish", "purge", "check-config",
+                                       "alerts", "approve", "reject"])
+    p.add_argument("id", nargs="?", type=int)
+    p.add_argument("-v", "--verbose", action="store_true")
+    a = p.parse_args(argv)
+
+    logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO,
+                        format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    s = Settings.from_env()
+
+    if a.command == "run":
+        runner.run_forever(s)
+        return 0
+    if a.command == "once":
+        runner.run_once(s)
+        return 0
+
+    cfg = config_mod.load(s.config_dir)
+    if a.command == "check-config":
+        print(f"ok: {len(cfg.counties)} counties, {len(cfg.places) + len(cfg.ambiguous_places)} places, "
+              f"{sum(x.enabled for x in cfg.sources)} enabled sources, {len(cfg.is_287g)} 287(g) counties")
+        return 0
+
+    store = Store(s.db_path)
+    if a.command == "publish":
+        d = publish(cfg, store, s.public_dir)
+        print(f"published: metro {d['metro']['level']}, {len(d['signals'])} signals")
+    elif a.command == "purge":
+        print(f"purged {store.purge_expired()} rows")
+    elif a.command == "alerts":
+        rows = store.pending_alerts()
+        for r in rows:
+            print(f"{r['id']:>4}  {r['created_at']}  {r['summary']}")
+        if not rows:
+            print("no pending alerts")
+    elif a.command in ("approve", "reject"):
+        if a.id is None:
+            p.error(f"{a.command} needs an alert id")
+        row = next((r for r in store.pending_alerts() if r["id"] == a.id), None)
+        if row is None:
+            print(f"no pending alert {a.id}", file=sys.stderr)
+            return 1
+        if a.command == "approve":
+            if not s.ntfy_base_url:
+                print("NTFY_BASE_URL is not set", file=sys.stderr)
+                return 1
+            alerts_mod.send(s.ntfy_base_url, s.ntfy_token, os.environ.get("NTFY_TOPIC_PREFIX", "ga"),
+                            row["county_fips"], cfg.county_short(row["county_fips"]), row["level"],
+                            os.environ.get("TECOLOTE_PAGE_URL", "https://example.org"))
+            store.decide_alert(a.id, "sent")
+            print(f"sent alert {a.id}")
+        else:
+            store.decide_alert(a.id, "rejected")
+            print(f"rejected alert {a.id}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,33 @@
+# County groupings by name (must match config/ga_counties.csv without " County").
+
+# Counties rolled up into the metro banner on the page.
+metro_atlanta:
+  - Fulton
+  - DeKalb
+  - Cobb
+  - Gwinnett
+  - Clayton
+  - Douglas
+  - Henry
+  - Fayette
+  - Coweta
+  - Cherokee
+  - Forsyth
+  - Rockdale
+
+# Counties with an active 287(g) agreement (sheriff or another agency in the county).
+# INCOMPLETE: seeded from news reports as of mid-2025. Georgia had 69 agreements by
+# July 2026. Replace with the current list from https://www.ice.gov/identify-and-arrest/287g
+agreements_287g:
+  - Bibb
+  - Burke
+  - Catoosa
+  - Columbia
+  - Coweta
+  - Dade
+  - Dawson
+  - Decatur
+  - Floyd
+  - Forsyth
+  - Glynn
+  - Hall

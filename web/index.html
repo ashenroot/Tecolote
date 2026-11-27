@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Tecolote</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap row">
+    <div>
+      <div class="brand">Tecolote</div>
+      <div class="muted" data-i18n="subtitle">Actividad de control migratorio en Georgia</div>
+      <div class="muted small"><span data-i18n="updated">Actualizado</span>: <span id="updated">—</span></div>
+    </div>
+    <div class="langs">
+      <button type="button" id="lang-es" aria-pressed="true">Español</button>
+      <button type="button" id="lang-en" aria-pressed="false">English</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap stack">
+  <section id="banner" class="banner lvl-0">
+    <div class="grow">
+      <div class="eyebrow" data-i18n="metro">NIVEL ACTUAL · ÁREA METRO ATLANTA</div>
+      <div class="big" id="metro-level">—</div>
+      <div id="metro-note"></div>
+    </div>
+    <a class="iceout" href="https://iceout.org/en" rel="noopener">
+      <span class="muted small" data-i18n="live">Avistamientos en vivo</span>
+      <span class="strong" data-i18n="live_link">Ver mapa en iceout.org →</span>
+    </a>
+  </section>
+
+  <div class="row wrap-row">
+    <section class="card main">
+      <h2 data-i18n="by_county">Nivel por condado</h2>
+      <p class="muted small" data-i18n="county_note">Últimas 72 horas · nivel de condado, nunca direcciones</p>
+      <div id="counties" class="grid"></div>
+      <p class="muted small" data-i18n="legend">Bajo: actividad normal · Moderado: una señal · Elevado: señales coinciden · Alto: confirmado por varias fuentes</p>
+    </section>
+    <section class="card side">
+      <h2 data-i18n="signals">Señales recientes</h2>
+      <ul id="signals" class="signals"></ul>
+    </section>
+  </div>
+
+  <div class="row wrap-row">
+    <section class="card third">
+      <h2 data-i18n="risk_h">Momentos de mayor riesgo</h2>
+      <ul class="list">
+        <li data-i18n="risk1">Madrugada en casa, de 5 a 8 am</li>
+        <li data-i18n="risk2">Citas de reporte con ICE</li>
+        <li data-i18n="risk3">Audiencias en la corte de inmigración</li>
+        <li data-i18n="risk4">Paradas de tráfico en condados con acuerdo 287(g)</li>
+      </ul>
+    </section>
+    <section class="card third">
+      <h2 data-i18n="alerts_h">Reciba alertas de su condado</h2>
+      <p class="muted small" data-i18n="alerts_p">Sin cuenta, sin nombre, sin teléfono. Use la app gratuita ntfy y suscríbase al tema de su condado.</p>
+      <label for="county-pick" data-i18n="county">Condado</label>
+      <select id="county-pick"></select>
+      <p class="small"><span data-i18n="topic">Tema</span>: <code id="topic">—</code></p>
+    </section>
+    <section class="card third rights">
+      <h2 data-i18n="rights_h">Conozca sus derechos</h2>
+      <ul class="list">
+        <li data-i18n="r1">No abra la puerta sin una orden firmada por un juez</li>
+        <li data-i18n="r2">Tiene derecho a guardar silencio</li>
+        <li data-i18n="r3">No firme nada sin hablar con un abogado</li>
+      </ul>
+      <div class="small" data-i18n="hotline">Línea de respuesta rápida</div>
+      <div class="big2">[NÚMERO DE LÍNEA]</div>
+    </section>
+  </div>
+
+  <footer class="muted small">
+    <p data-i18n="f1">Fuentes: noticias y comunicados oficiales públicos. Más fuentes en camino.</p>
+    <p data-i18n="f2">No recopilamos datos personales. No mostramos fotos ni identidades de agentes. Los datos de detalle se eliminan a las 72 horas.</p>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

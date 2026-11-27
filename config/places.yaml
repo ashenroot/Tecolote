@@ -1,0 +1,63 @@
+# Place name -> county. Seed list; extend as you go.
+# A city that spans counties is mapped to the county holding most of it.
+
+# Names distinctive to Georgia: trusted on their own.
+georgia_only:
+  Atlanta: Fulton
+  Sandy Springs: Fulton
+  Alpharetta: Fulton
+  East Point: Fulton
+  Kennesaw: Cobb
+  Austell: Cobb
+  Norcross: Gwinnett
+  Lilburn: Gwinnett
+  Snellville: Gwinnett
+  Suwanee: Gwinnett
+  Doraville: DeKalb
+  Chamblee: DeKalb
+  Stone Mountain: DeKalb
+  Peachtree City: Fayette
+  Newnan: Coweta
+  Senoia: Coweta
+  Flowery Branch: Hall
+  Valdosta: Lowndes
+  Douglasville: Douglas
+  Cumming: Forsyth
+  Conyers: Rockdale
+  Warner Robins: Houston
+
+# Names shared with other states or common as surnames: trusted only with a
+# Georgia cue in the text or from a Georgia-only source.
+shared_names:
+  College Park: Fulton
+  Roswell: Fulton
+  Marietta: Cobb
+  Smyrna: Cobb
+  Lawrenceville: Gwinnett
+  Duluth: Gwinnett
+  Buford: Gwinnett
+  Decatur: DeKalb
+  Tucker: DeKalb
+  Jonesboro: Clayton
+  Forest Park: Clayton
+  Riverdale: Clayton
+  Fayetteville: Fayette
+  Tyrone: Fayette
+  Gainesville: Hall
+  Oakwood: Hall
+  Dalton: Whitfield
+  Savannah: Chatham
+  Macon: Bibb
+  McDonough: Henry
+  Stockbridge: Henry
+  Woodstock: Cherokee
+  Canton: Cherokee
+  Augusta: Richmond
+  Columbus: Muscogee
+  Athens: Clarke
+  Albany: Dougherty
+  Rome: Floyd
+  Griffin: Spalding
+  Covington: Newton
+  Carrollton: Carroll
+  Brunswick: Glynn
