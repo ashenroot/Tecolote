@@ -9,6 +9,7 @@ import calendar
 import hashlib
 import logging
 import re
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -63,6 +64,34 @@ def origin_key(title: str) -> str:
     return hashlib.sha1(norm.encode()).hexdigest()[:16]
 
 
+@dataclass
+class Evaluated:
+    title: str
+    published: datetime | None
+    relevant: bool
+    event_type: str | None
+    confidence: float
+    counties: list[str]
+
+
+def evaluate(entry, cfg: Config, georgia_only: bool, api_key: str | None = None,
+             model: str = "") -> Evaluated:
+    """Classify and geo-resolve one feed entry. Shared by the collector and the probe."""
+    title = TAG.sub(" ", entry.get("title", ""))
+    body = TAG.sub(" ", entry.get("summary", ""))
+    # Outlet names ("Telemundo Atlanta") must not place a story in Georgia.
+    outlet = (entry.get("source") or {}).get("title", "")
+    title = strip_outlet(title, outlet)
+    if outlet:
+        body = body.replace(outlet, " ")
+    c = classify(title, body, cfg.keywords, api_key, model)
+    counties: list[str] = []
+    if c.relevant:
+        counties = geo.resolve(f"{title} {body} {c.places_text}", cfg.counties, cfg.places,
+                               cfg.ambiguous_places, georgia_only=georgia_only)
+    return Evaluated(title, _published(entry), c.relevant, c.event_type, c.confidence, counties)
+
+
 def collect(source: Source, cfg: Config, store: Store, settings: Settings,
             now: datetime | None = None) -> int:
     now = now or utcnow()
@@ -77,25 +106,16 @@ def collect(source: Source, cfg: Config, store: Store, settings: Settings,
         published = _published(entry) or now
         if now - published > max_age or published - now > timedelta(hours=1):
             continue
-        title = TAG.sub(" ", entry.get("title", ""))
-        body = TAG.sub(" ", entry.get("summary", ""))
-        # Outlet names ("Telemundo Atlanta") must not place a story in Georgia.
-        outlet = (entry.get("source") or {}).get("title", "")
-        title = strip_outlet(title, outlet)
-        if outlet:
-            body = body.replace(outlet, " ")
-        c = classify(title, body, cfg.keywords, settings.anthropic_api_key, settings.llm_model)
-        if not c.relevant:
+        e = evaluate(entry, cfg, source.georgia_only, settings.anthropic_api_key, settings.llm_model)
+        if not e.relevant:
             continue
-        counties = geo.resolve(f"{title} {body} {c.places_text}", cfg.counties, cfg.places,
-                               cfg.ambiguous_places, georgia_only=source.georgia_only)
-        origin = origin_key(title)
-        for fips in counties[:3]:
+        origin = origin_key(e.title)
+        for fips in e.counties[:3]:
             ev = Event(
-                source=source.id, source_class=source.source_class, event_type=c.event_type,
-                county_fips=fips, observed_at=published, confidence=c.confidence,
+                source=source.id, source_class=source.source_class, event_type=e.event_type,
+                county_fips=fips, observed_at=published, confidence=e.confidence,
                 origin_id=origin, dedupe_key=f"{origin}:{fips}",
-                url=entry.get("link"), snippet=title,
+                url=entry.get("link"), snippet=e.title,
             )
             if store.add_event(ev, rule.retention_hours, now):
                 added += 1

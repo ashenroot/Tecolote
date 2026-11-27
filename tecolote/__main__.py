@@ -8,6 +8,7 @@
   tecolote alerts           list pending alerts
   tecolote approve ID       send alert ID to its county's ntfy topic
   tecolote reject ID        discard alert ID
+  tecolote probe URL...     check candidate feeds (see tecolote/probe.py)
 """
 from __future__ import annotations
 
@@ -24,7 +25,35 @@ from .publish.build_json import publish
 from .settings import Settings
 
 
+def probe_main(argv: list[str]) -> int:
+    from .probe import FAIL, probe, render
+    p = argparse.ArgumentParser(prog="tecolote probe", description="Check candidate RSS/Atom feeds.")
+    p.add_argument("urls", nargs="*")
+    p.add_argument("--configured", action="store_true", help="check every source in sources.yaml")
+    p.add_argument("--georgia-only", action="store_true",
+                   help="treat the feed as Georgia-only (local outlet), as in sources.yaml")
+    p.add_argument("--llm", action="store_true", help="classify with the LLM (costs API calls)")
+    p.add_argument("--items", action="store_true", help="list every fresh item and its outcome")
+    a = p.parse_args(argv)
+    s = Settings.from_env()
+    cfg = config_mod.load(s.config_dir)
+    targets = [(u, a.georgia_only) for u in a.urls]
+    if a.configured:
+        targets += [(x.url, x.georgia_only) for x in cfg.sources if x.kind == "rss"]
+    if not targets:
+        p.error("give one or more URLs, or --configured")
+    failed = 0
+    for url, ga in targets:
+        rep = probe(url, cfg, s, georgia_only=ga, use_llm=a.llm, show_items=a.items)
+        print(render(rep), end="\n\n")
+        failed += rep.verdict == FAIL
+    return 1 if failed else 0
+
+
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["probe"]:
+        return probe_main(argv[1:])
     p = argparse.ArgumentParser(prog="tecolote")
     p.add_argument("command", choices=["run", "once", "publish", "purge", "check-config",
                                        "alerts", "approve", "reject"])

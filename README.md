@@ -52,6 +52,16 @@ python3 -m http.server -d web 8000
 | `tecolote check-config` | validate `config/` |
 | `tecolote alerts` | list pending alert drafts |
 | `tecolote approve ID` / `reject ID` | send or discard a draft |
+| `tecolote probe URL... [--georgia-only] [--items] [--llm]` | check a candidate feed before adding it |
+| `tecolote probe --configured` | re-check every feed in `sources.yaml` |
+
+## Checking a feed
+
+`tecolote probe` fetches a feed and grades it without touching the database. It checks HTTP status and speed, conditional GET (whether a repeat request returns 304), parse errors, how many items have dates, how fresh the newest item is, summary length (to catch title-only or paywalled feeds), and how many fresh items pass the classifier and land in a Georgia county. `--items` lists each fresh item with `+` (placed), `?` (relevant but no county) or `-` (rejected). It exits 1 if any feed fails, so it can be run from cron. Classification is rules-only unless you pass `--llm`.
+
+```
+$ tecolote probe https://example.com/feed/ --georgia-only --items
+```
 
 ## Configuration
 
@@ -81,7 +91,7 @@ To restore on a new VPS: run the install steps, `systemctl stop tecolote`, `gunz
 
 ## Before going live
 
-- [ ] Verify the Google News query results and add local Spanish-language outlets (placeholders marked `VERIFY` in `sources.yaml`).
+- [ ] Run `tecolote probe --configured --items` and verify the Google News query results and add local Spanish-language outlets (placeholders marked `VERIFY` in `sources.yaml`).
 - [ ] Update the 287(g) list from ice.gov/identify-and-arrest/287g (the current list is incomplete).
 - [ ] Fill in the hotline number placeholder `[NÚMERO DE LÍNEA]` in `web/`.
 - [ ] Set a real `TECOLOTE_USER_AGENT` with contact info.
