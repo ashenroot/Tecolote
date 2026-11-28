@@ -25,15 +25,18 @@ scoring:
 # Sources. Every feed URL below must be checked by hand before enabling;
 # outlets change feed paths without notice.
 sources:
+  # Google News queries. Bare "ICE" pulls in ice storms and hockey; use phrases.
+  # Note: Google News items carry only the headline, so stories whose county is
+  # named only in the article body resolve to no county. Local outlet feeds fix that.
   - id: gnews-en
     kind: rss
-    url: "https://news.google.com/rss/search?q=ICE+(Georgia+OR+Atlanta)+when:3d&hl=en-US&gl=US&ceid=US:en"
+    url: "https://news.google.com/rss/search?q=%28%22ICE+agents%22+OR+%22immigration+agents%22+OR+%22immigration+enforcement%22+OR+%22immigration+arrests%22+OR+deportation+OR+%22Border+Patrol%22%29+%28Georgia+OR+Atlanta%29+when%3A3d&hl=en-US&gl=US&ceid=US:en"
     source_class: news
     every_minutes: 15
 
   - id: gnews-es
     kind: rss
-    url: "https://news.google.com/rss/search?q=(ICE+OR+inmigraci%C3%B3n+OR+redada)+(Georgia+OR+Atlanta)+when:3d&hl=es-419&gl=US&ceid=US:es-419"
+    url: "https://news.google.com/rss/search?q=%28inmigraci%C3%B3n+OR+inmigrantes+OR+ICE+OR+redada+OR+%22la+migra%22+OR+deportaci%C3%B3n+OR+ret%C3%A9n%29+Georgia+when%3A3d&hl=es-419&gl=US&ceid=US:es-419"
     source_class: news
     every_minutes: 15
 

@@ -11,6 +11,17 @@ prefilter:
   - '\binmigracion\b'
   - '\bagentes federales\b'
   - '\bdeportacion(es)?\b'
+  - '\bimmigrants? (detained|arrested|rounded up|taken)\b'
+  - '\bimmigration (arrests?|detentions?|detainees?|crackdown|checkpoint)'
+  - '\b(homeland security investigations|enforcement and removal operations)\b'
+  - '\b(federal|dhs) (immigration )?agents\b'
+  - '\bdeport(ed|ing)\b'
+  - '\bundocumented\b'
+  - '\bmigracion\b'
+  - '\binmigrantes?\b'
+  - '\bindocumentados?\b'
+  - '\bdeportad[oa]s?\b'
+  - '\bagentes de (inmigracion|migracion|ice)\b'
 
 types:
   raid:
@@ -18,13 +29,17 @@ types:
     - '\bsweeps?\b'
     - '\bredadas?\b'
     - '\boperativos?\b'
+    - '\bworkplace (enforcement|raid)\b'
   checkpoint:
     - '\bcheckpoints?\b'
     - '\broadblocks?\b'
     - '\bretenes\b|\breten\b'
+    - '\bpuntos? de control\b'
   arrest:
     - '\b(arrested|detained|apprehended|taken into custody)\b'
     - '\b(arrestad|detenid)[oa]s?\b'
+    - '\b(rounded up|picked up)\b'
+    - '\b(capturad|aprehendid)[oa]s?\b'
   sighting:
     - '\b(spotted|seen|sighting|sightings|reported presence)\b'
     - '\b(avistamientos?|vistos|presencia de)\b'

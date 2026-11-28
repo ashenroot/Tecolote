@@ -40,3 +40,14 @@ def test_llm_path_and_fallback(cfg):
     c = classify("ICE raid in Dalton, Georgia", "", cfg.keywords, "k", "m",
                  httpx.Client(transport=httpx.MockTransport(boom)))
     assert c.relevant and c.event_type == "raid"   # rules fallback
+
+
+def test_immigration_wording_without_ice(cfg):
+    c = classify("Immigrants detained at Dalton poultry plant", "", cfg.keywords)
+    assert c.relevant and c.event_type == "arrest"
+    c = classify("Agentes de migración instalan punto de control en Gainesville", "", cfg.keywords)
+    assert c.relevant and c.event_type == "checkpoint"
+
+
+def test_immigration_policy_still_rejected(cfg):
+    assert not classify("Judge blocks deportation policy for undocumented students", "", cfg.keywords).relevant
