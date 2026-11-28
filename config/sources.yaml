@@ -40,12 +40,67 @@ sources:
     source_class: news
     every_minutes: 15
 
-  # Local Spanish-language outlets: add their RSS feeds here once verified.
-  # - id: example-es-outlet
-  #   kind: rss
-  #   url: "https://example.com/feed/"
-  #   source_class: news
-  #   georgia_only: true
+  # Local outlets. Checked with `tecolote probe` on 2026-11-28.
+  # georgia_only: true means bare county names are trusted without a Georgia cue.
+  # Set it only for feeds that are almost entirely Georgia stories; feeds that mix
+  # in national wire copy stay false.
+  - id: wsbtv
+    kind: rss
+    url: "https://www.wsbtv.com/arc/outboundfeeds/rss/?outputType=xml"
+    source_class: news
+    georgia_only: true
+    every_minutes: 10
+
+  - id: fox5atlanta
+    kind: rss
+    url: "https://www.fox5atlanta.com/rss/category/local-news"
+    source_class: news
+    georgia_only: true
+    every_minutes: 10
+
+  - id: atlantanewsfirst
+    kind: rss
+    url: "https://www.atlantanewsfirst.com/arc/outboundfeeds/rss/?outputType=xml"
+    source_class: news
+    every_minutes: 10          # mixes in national wire stories
+
+  - id: cbs-atlanta
+    kind: rss
+    url: "https://www.cbsnews.com/atlanta/latest/rss/main"
+    source_class: news
+    georgia_only: true
+    every_minutes: 15
+
+  - id: wtoc
+    kind: rss
+    url: "https://www.wtoc.com/arc/outboundfeeds/rss/?outputType=xml"
+    source_class: news
+    georgia_only: true         # Savannah / coastal Georgia
+    every_minutes: 15
+
+  - id: georgia-recorder
+    kind: rss
+    url: "https://georgiarecorder.com/feed/"
+    source_class: news
+    georgia_only: true
+    every_minutes: 30
+
+  - id: gpb
+    kind: rss
+    url: "https://www.gpb.org/rss.xml"
+    source_class: news
+    every_minutes: 30          # mostly NPR national
+
+  - id: mundonow
+    kind: rss
+    url: "https://www.mundonow.com/feed/"
+    source_class: news
+    every_minutes: 15          # formerly Mundo Hispanico; now national, Spanish
+
+  # No working feed found (2026-11-28): Telemundo Atlanta, Univision Atlanta,
+  # AJC, WABE, 11Alive / 13WMAZ (timeout), The Atlanta Voice, Atlanta Latino (403).
+  # Telemundo and Univision are the main local Spanish TV gap; options are a page
+  # collector for their local news section or asking them for a feed.
 
   # Official statements: DHS/ICE newsroom and Georgia city/county pages with RSS.
   # - id: ice-newsroom
