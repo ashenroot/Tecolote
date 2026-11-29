@@ -51,3 +51,17 @@ def test_immigration_wording_without_ice(cfg):
 
 def test_immigration_policy_still_rejected(cfg):
     assert not classify("Judge blocks deportation policy for undocumented students", "", cfg.keywords).relevant
+
+
+def test_spanish_past_tense_arrest(cfg):
+    # Missed live on 2026-11-28 (Telemundo Atlanta).
+    c = classify("Madre hispana de Marietta vive momentos de angustia cuando agentes de ICE la detuvieron",
+                 "", cfg.keywords)
+    assert c.relevant and c.event_type == "arrest"
+
+
+def test_seen_on_camera_is_not_sighting(cfg):
+    c = classify("Border Patrol Agent Seen on Camera Pocketing Shell Casing at Shooting Scene", "", cfg.keywords)
+    assert not c.relevant
+    c = classify("ICE agents seen at Buford Highway apartment complex", "", cfg.keywords)
+    assert c.relevant and c.event_type == "sighting"

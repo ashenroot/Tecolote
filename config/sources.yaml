@@ -25,20 +25,72 @@ scoring:
 # Sources. Every feed URL below must be checked by hand before enabling;
 # outlets change feed paths without notice.
 sources:
-  # Google News queries. Bare "ICE" pulls in ice storms and hockey; use phrases.
-  # Note: Google News items carry only the headline, so stories whose county is
-  # named only in the article body resolve to no county. Local outlet feeds fix that.
+  # Google News searches (kind: gnews). Bare "ICE" pulls in ice storms and hockey;
+  # use phrases. Items carry only the headline, so a county named only in the
+  # article body is lost. `site:` searches reach outlets that have no RSS feed.
+  # Combining several site: terms with OR breaks keyword filtering; use one per source.
   - id: gnews-en
-    kind: rss
-    url: "https://news.google.com/rss/search?q=%28%22ICE+agents%22+OR+%22immigration+agents%22+OR+%22immigration+enforcement%22+OR+%22immigration+arrests%22+OR+deportation+OR+%22Border+Patrol%22%29+%28Georgia+OR+Atlanta%29+when%3A3d&hl=en-US&gl=US&ceid=US:en"
+    kind: gnews
+    lang: en
+    query: '("ICE agents" OR "immigration agents" OR "immigration enforcement" OR "immigration arrests" OR deportation OR "Border Patrol") (Georgia OR Atlanta) when:3d'
     source_class: news
     every_minutes: 15
 
   - id: gnews-es
-    kind: rss
-    url: "https://news.google.com/rss/search?q=%28inmigraci%C3%B3n+OR+inmigrantes+OR+ICE+OR+redada+OR+%22la+migra%22+OR+deportaci%C3%B3n+OR+ret%C3%A9n%29+Georgia+when%3A3d&hl=es-419&gl=US&ceid=US:es-419"
+    kind: gnews
+    lang: es
+    query: '(inmigración OR inmigrantes OR ICE OR redada OR "la migra" OR deportación OR retén) Georgia when:3d'
     source_class: news
     every_minutes: 15
+
+  # Telemundo Atlanta has no RSS. All of its recent stories; the classifier filters.
+  - id: telemundo-atlanta
+    kind: gnews
+    lang: es
+    query: 'site:telemundoatlanta.com when:3d'
+    source_class: news
+    georgia_only: true
+    every_minutes: 15
+
+  # Univision's site is national; keep the Georgia terms in the query.
+  - id: univision-ga
+    kind: gnews
+    lang: es
+    query: 'site:univision.com (Atlanta OR Georgia) (ICE OR inmigración OR redada OR detenido OR detenida) when:3d'
+    source_class: news
+    every_minutes: 20
+
+  - id: ajc
+    kind: gnews
+    lang: en
+    query: 'site:ajc.com (ICE OR immigration OR deportation OR immigrants OR undocumented) when:3d'
+    source_class: news
+    georgia_only: true
+    every_minutes: 20
+
+  - id: wabe
+    kind: gnews
+    lang: en
+    query: 'site:wabe.org (ICE OR immigration OR deportation OR immigrants OR undocumented) when:3d'
+    source_class: news
+    georgia_only: true
+    every_minutes: 30
+
+  - id: mdj
+    kind: gnews
+    lang: en
+    query: 'site:mdjonline.com (ICE OR immigration OR deportation OR immigrants) when:3d'
+    source_class: news
+    georgia_only: true          # Marietta Daily Journal (Cobb)
+    every_minutes: 30
+
+  - id: gainesville-times
+    kind: gnews
+    lang: en
+    query: 'site:gainesvilletimes.com (ICE OR immigration OR deportation OR immigrants) when:3d'
+    source_class: news
+    georgia_only: true          # Hall County
+    every_minutes: 30
 
   # Local outlets. Checked with `tecolote probe` on 2026-11-28.
   # georgia_only: true means bare county names are trusted without a Georgia cue.
@@ -98,7 +150,8 @@ sources:
     every_minutes: 15          # formerly Mundo Hispanico; now national, Spanish
 
   # No working feed found (2026-11-28): Telemundo Atlanta, Univision Atlanta,
-  # AJC, WABE, 11Alive / 13WMAZ (timeout), The Atlanta Voice, Atlanta Latino (403).
+  # AJC and WABE (covered by gnews site: searches above), 11Alive / 13WMAZ (timeout),
+  # Dalton Daily Citizen (not indexed for site: search), The Atlanta Voice, Atlanta Latino (403).
   # Telemundo and Univision are the main local Spanish TV gap; options are a page
   # collector for their local news section or asking them for a feed.
 

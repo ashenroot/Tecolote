@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import csv
+from urllib.parse import quote_plus
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -19,12 +20,32 @@ class ClassRule:
 @dataclass(frozen=True)
 class Source:
     id: str
-    kind: str          # rss (more kinds in later milestones)
-    url: str
+    kind: str          # rss | gnews (Google News search, expanded to an rss url)
     source_class: str
+    url: str = ""
     georgia_only: bool = False   # outlet only covers Georgia, so no GA keyword needed
     every_minutes: int = 10
     enabled: bool = True
+    query: str = ""      # gnews only
+    lang: str = "en"     # gnews only: en | es
+
+    def __post_init__(self) -> None:
+        if self.kind == "gnews":
+            object.__setattr__(self, "url", gnews_url(self.query, self.lang))
+            object.__setattr__(self, "kind", "rss")   # frozen dataclass
+        if not self.url:
+            raise ValueError(f"source {self.id}: no url")
+
+
+GNEWS = {
+    "en": "hl=en-US&gl=US&ceid=US:en",
+    "es": "hl=es-419&gl=US&ceid=US:es-419",
+}
+
+
+def gnews_url(query: str, lang: str = "en") -> str:
+    """Google News RSS search. Supports site:, OR, quotes and when:Nd."""
+    return f"https://news.google.com/rss/search?q={quote_plus(query)}&{GNEWS[lang]}"
 
 
 @dataclass

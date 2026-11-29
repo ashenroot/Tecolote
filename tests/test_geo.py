@@ -38,3 +38,9 @@ def test_distinct_place_and_accents(cfg):
 def test_order_and_dedupe(cfg):
     out = r(cfg, "Arrests in Norcross and Lilburn, then Newnan")
     assert out == [fips(cfg, "Gwinnett"), fips(cfg, "Coweta")]
+
+
+def test_gnews_source_builds_url():
+    from tecolote.config import Source
+    s = Source(id="x", kind="gnews", source_class="news", query="site:example.com ICE when:3d", lang="es")
+    assert s.kind == "rss" and "site%3Aexample.com" in s.url and "ceid=US:es-419" in s.url
