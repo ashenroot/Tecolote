@@ -149,11 +149,9 @@ sources:
     source_class: news
     every_minutes: 15          # formerly Mundo Hispanico; now national, Spanish
 
-  # No working feed found (2026-11-28): Telemundo Atlanta, Univision Atlanta,
-  # AJC and WABE (covered by gnews site: searches above), 11Alive / 13WMAZ (timeout),
-  # Dalton Daily Citizen (not indexed for site: search), The Atlanta Voice, Atlanta Latino (403).
-  # Telemundo and Univision are the main local Spanish TV gap; options are a page
-  # collector for their local news section or asking them for a feed.
+  # No RSS feed (2026-11-28): Telemundo Atlanta, Univision, AJC, WABE (all reached
+  # through gnews site: searches above). Not reachable: 11Alive / 13WMAZ (timeout),
+  # The Atlanta Voice, Atlanta Latino (403), Dalton Daily Citizen (not in site: search).
 
   # Official statements: DHS/ICE newsroom and Georgia city/county pages with RSS.
   # - id: ice-newsroom
