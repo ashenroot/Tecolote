@@ -8,3 +8,5 @@ web/data.json
 __pycache__/
 *.egg-info/
 .pytest_cache/
+dist/
+tecolote-pages.zip

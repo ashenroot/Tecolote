@@ -1,4 +1,5 @@
 "use strict";
+const DATA_URL = window.TECOLOTE_DATA_URL || "data.json";
 // Must match NTFY_TOPIC_PREFIX on the server.
 const TOPIC_PREFIX = "ga";
 const STALE_MINUTES = 20;
@@ -107,7 +108,7 @@ function render() {
 
 async function load() {
   try {
-    const r = await fetch(`data.json?t=${Date.now()}`, { cache: "no-store" });
+    const r = await fetch(DATA_URL, { cache: "no-store" });
     if (r.ok) { data = await r.json(); render(); }
   } catch (e) { /* keep last good data on screen */ }
 }

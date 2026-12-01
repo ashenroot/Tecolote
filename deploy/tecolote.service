@@ -1,5 +1,5 @@
 [Unit]
-Description=Georgia enforcement-tecolote collectors and publisher
+Description=Tecolote collectors and publisher
 After=network-online.target
 Wants=network-online.target
 
@@ -17,7 +17,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/var/lib/tecolote /var/www/tecolote
+ReadWritePaths=/var/lib/tecolote
 ProtectKernelTunables=true
 ProtectControlGroups=true
 RestrictSUIDSGID=true

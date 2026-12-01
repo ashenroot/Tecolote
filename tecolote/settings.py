@@ -34,6 +34,14 @@ class Settings:
     llm_model: str
     ntfy_base_url: str | None
     ntfy_token: str | None
+    r2_account_id: str | None = None
+    r2_bucket: str | None = None
+    r2_access_key_id: str | None = None
+    r2_secret_access_key: str | None = None
+
+    @property
+    def r2_enabled(self) -> bool:
+        return all((self.r2_account_id, self.r2_bucket, self.r2_access_key_id, self.r2_secret_access_key))
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -48,4 +56,8 @@ class Settings:
             llm_model=env("TECOLOTE_LLM_MODEL", "claude-haiku-5-5"),
             ntfy_base_url=env("NTFY_BASE_URL") or None,
             ntfy_token=env("NTFY_TOKEN") or None,
+            r2_account_id=env("R2_ACCOUNT_ID") or None,
+            r2_bucket=env("R2_BUCKET") or None,
+            r2_access_key_id=env("R2_ACCESS_KEY_ID") or None,
+            r2_secret_access_key=env("R2_SECRET_ACCESS_KEY") or None,
         )

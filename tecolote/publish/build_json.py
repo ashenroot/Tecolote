@@ -90,8 +90,22 @@ def record(cfg: Config, store: Store, data: dict, states: dict[str, CountyState]
     return drafted
 
 
-def publish(cfg: Config, store: Store, public_dir: Path, now: datetime | None = None) -> dict:
+def publish(cfg: Config, store: Store, public_dir: Path, now: datetime | None = None,
+            uploader=None) -> dict:
+    """Write data.json locally, then hand it to `uploader` (e.g. R2) if given.
+
+    Alert drafting runs even if the upload fails, so a Cloudflare outage cannot
+    cause a missed alert; the error is re-raised afterwards so the runner logs it.
+    """
     data, states = build(cfg, store, now)
     write_atomic(public_dir / "data.json", data)
+    err = None
+    if uploader:
+        try:
+            uploader(public_dir / "data.json")
+        except Exception as e:      # noqa: BLE001
+            err = e
     record(cfg, store, data, states)
+    if err:
+        raise err
     return data

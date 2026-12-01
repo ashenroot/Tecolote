@@ -22,6 +22,7 @@ from . import runner
 from .core.store import Store
 from .publish import alerts as alerts_mod
 from .publish.build_json import publish
+from .runner import make_uploader
 from .settings import Settings
 
 
@@ -80,7 +81,7 @@ def main(argv: list[str] | None = None) -> int:
 
     store = Store(s.db_path)
     if a.command == "publish":
-        d = publish(cfg, store, s.public_dir)
+        d = publish(cfg, store, s.public_dir, uploader=make_uploader(s))
         print(f"published: metro {d['metro']['level']}, {len(d['signals'])} signals")
     elif a.command == "purge":
         print(f"purged {store.purge_expired()} rows")

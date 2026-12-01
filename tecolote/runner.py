@@ -12,6 +12,14 @@ from . import config as config_mod
 from .collectors import rss
 from .core.store import Store
 from .publish.build_json import publish
+from .publish import r2
+
+
+def make_uploader(settings):
+    if not settings.r2_enabled:
+        return None
+    client = r2.make_client(settings)
+    return lambda path: r2.upload(settings, path, client=client)
 from .settings import Settings
 
 log = logging.getLogger("tecolote")
@@ -35,7 +43,7 @@ def build_jobs(settings: Settings) -> tuple[list[Job], Store]:
         if src.kind == "rss":
             jobs.append(Job(f"rss:{src.id}", src.every_minutes * 60,
                             lambda s=src: rss.collect(s, cfg, store, settings)))
-    jobs.append(Job("publish", 300, lambda: publish(cfg, store, settings.public_dir)))
+    jobs.append(Job("publish", 300, lambda: publish(cfg, store, settings.public_dir, uploader=make_uploader(settings))))
     jobs.append(Job("retention", 3600, lambda: log.info("purged %d rows", store.purge_expired())))
     return jobs, store
 
