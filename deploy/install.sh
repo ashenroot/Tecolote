@@ -35,6 +35,7 @@ echo "== user and directories"
 if id -u "$APP_USER" >/dev/null 2>&1; then usermod -d "$DATA_DIR" "$APP_USER"
 else useradd --system --home "$DATA_DIR" --shell /usr/sbin/nologin "$APP_USER"; fi
 install -d -o "$APP_USER" -g "$APP_USER" -m 750 "$DATA_DIR" "$DATA_DIR/backups"
+chown -R "$APP_USER":"$APP_USER" "$DATA_DIR"   # files copied in by a root-run migration
 if getent group caddy >/dev/null; then WEB_GROUP=caddy; else WEB_GROUP="$APP_USER"; fi
 install -d -o "$APP_USER" -g "$WEB_GROUP" -m 755 "$WEB_DIR"
 chmod 755 "$APP_DIR"

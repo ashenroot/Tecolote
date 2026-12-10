@@ -37,6 +37,9 @@ if [[ -f $OLD_ENV ]]; then
   echo "   settings copied to $ROOT/.env"
 fi
 
+# The service user must own what was copied (it cannot write a root-owned database).
+id -u tecolote >/dev/null 2>&1 && chown -R tecolote:tecolote "$ROOT/data" || true
+
 # Point Caddy at the new snippet location.
 if [[ -f $CADDYFILE ]] && grep -qF "import $OLD_SNIPPET" "$CADDYFILE"; then
   cp "$CADDYFILE" "$CADDYFILE.bak-tecolote-migrate-$(date +%s)"
