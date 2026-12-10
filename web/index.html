@@ -58,12 +58,20 @@
         <li data-i18n="risk4">Paradas de tráfico en condados con acuerdo 287(g)</li>
       </ul>
     </section>
-    <section class="card third">
-      <h2 data-i18n="alerts_h">Reciba alertas de su condado</h2>
-      <p class="muted small" data-i18n="alerts_p">Sin cuenta, sin nombre, sin teléfono. Use la app gratuita ntfy y suscríbase al tema de su condado.</p>
-      <label for="county-pick" data-i18n="county">Condado</label>
-      <select id="county-pick"></select>
-      <p class="small"><span data-i18n="topic">Tema</span>: <code id="topic">—</code></p>
+    <section class="card wide" id="alerts">
+      <h2 data-i18n="alerts_h">Reciba alertas de sus condados</h2>
+      <p class="muted small" data-i18n="alerts_p">Sin cuenta, sin nombre, sin teléfono. Marque los condados que le importan y suscríbase a cada uno en la app gratuita ntfy.</p>
+      <fieldset class="boxset">
+        <legend data-i18n="metro_group">Área metro de Atlanta</legend>
+        <label class="chk all"><input type="checkbox" id="metro-all"><span data-i18n="all_metro">Todo el área metro</span></label>
+        <div id="metro-boxes" class="boxes"></div>
+      </fieldset>
+      <details class="others">
+        <summary data-i18n="other_h">Otros condados de Georgia</summary>
+        <input type="search" id="county-filter" autocomplete="off" aria-label="Buscar condado" placeholder="Buscar condado">
+        <div id="other-boxes" class="boxes scroll"></div>
+      </details>
+      <div id="picked" aria-live="polite"></div>
     </section>
     <section class="card third rights">
       <h2 data-i18n="rights_h">Conozca sus derechos</h2>

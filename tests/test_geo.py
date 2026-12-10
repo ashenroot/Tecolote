@@ -44,3 +44,13 @@ def test_gnews_source_builds_url():
     from tecolote.config import Source
     s = Source(id="x", kind="gnews", source_class="news", query="site:example.com ICE when:3d", lang="es")
     assert s.kind == "rss" and "site%3Aexample.com" in s.url and "ceid=US:es-419" in s.url
+
+
+def test_web_counties_json_matches_config(cfg):
+    """web/counties.json feeds the alert checkboxes; regenerate it if config changes."""
+    import json
+    from pathlib import Path
+    rows = json.loads((Path(__file__).parent.parent / "web" / "counties.json").read_text())
+    expected = [{"fips": f, "name": n, "metro": f in cfg.metro}
+                for f, n in sorted(cfg.counties.items(), key=lambda kv: kv[1])]
+    assert rows == expected and len(rows) == 159

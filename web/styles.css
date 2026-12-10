@@ -36,7 +36,24 @@ body { margin:0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif
 .list { margin:0; padding-left:20px; }
 .list li { margin:6px 0; }
 label { display:block; font-weight:700; font-size:14px; margin-top:8px; }
+input[type=search] { width:100%; min-height:44px; border-radius:8px; border:1px solid #C9C6BC; padding:0 10px; font:inherit; background:#fff; margin:8px 0; }
 select { width:100%; min-height:44px; border-radius:8px; border:1px solid #C9C6BC; padding:0 10px; font:inherit; background:#fff; }
 .rights { background:var(--accent); color:#fff; border-color:var(--accent); }
 a { color:var(--accent); }
 footer { border-top:1px solid var(--line); padding-top:12px; }
+.wide { flex:2 1 520px; min-width:0; }
+.boxset { border:0; padding:0; margin:12px 0 0; min-width:0; }
+.boxset legend { font-weight:700; font-size:14px; padding:0; }
+.boxes { display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:2px 12px; }
+.boxes.scroll { max-height:260px; overflow:auto; border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
+.chk { display:flex; align-items:center; gap:10px; min-height:44px; margin:0; font-weight:400; cursor:pointer; }
+.chk.all { font-weight:700; }
+.chk input { width:22px; height:22px; flex:none; accent-color:var(--accent); }
+details.others { margin-top:10px; }
+details.others summary { min-height:44px; display:flex; align-items:center; cursor:pointer; font-weight:700; font-size:14px; }
+#picked { margin-top:14px; border-top:1px solid var(--line); padding-top:12px; }
+#picked ul { list-style:none; margin:8px 0; padding:0; }
+#picked li { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; justify-content:space-between; padding:6px 0; border-bottom:1px solid #ECEAE3; }
+#picked code { font-size:13px; background:#F0EEE6; padding:2px 6px; border-radius:4px; }
+.btn { min-height:44px; padding:0 14px; border-radius:8px; border:1px solid var(--accent); background:#fff; color:var(--accent); font:inherit; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; text-decoration:none; }
+.tile.mine { outline:3px solid var(--accent); outline-offset:1px; }

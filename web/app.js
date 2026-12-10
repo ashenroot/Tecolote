@@ -1,7 +1,9 @@
 "use strict";
 const DATA_URL = window.TECOLOTE_DATA_URL || "data.json";
-// Must match NTFY_TOPIC_PREFIX on the server.
-const TOPIC_PREFIX = "ga";
+// Must match NTFY_TOPIC_PREFIX on the server (config.js is generated from it).
+const TOPIC_PREFIX = window.TECOLOTE_TOPIC_PREFIX || "ga";
+const NTFY_URL = (window.TECOLOTE_NTFY_URL || "https://ntfy.sh").replace(/\/$/, "");
+const STORE_KEY = "tecolote.counties";
 const STALE_MINUTES = 20;
 
 const EN = {
@@ -11,8 +13,9 @@ const EN = {
   legend: "Low: normal activity · Moderate: one signal · Elevated: signals agree · High: confirmed by several sources",
   signals: "Recent signals", risk_h: "Highest-risk times", risk1: "Early morning at home, 5–8 am",
   risk2: "ICE check-in appointments", risk3: "Immigration court hearings", risk4: "Traffic stops in 287(g) counties",
-  alerts_h: "Get alerts for your county", alerts_p: "No account, no name, no phone number. Use the free ntfy app and subscribe to your county's topic.",
-  county: "County", topic: "Topic", rights_h: "Know your rights",
+  alerts_h: "Get alerts for your counties", alerts_p: "No account, no name, no phone number. Check the counties you care about and subscribe to each in the free ntfy app.",
+  metro_group: "Metro Atlanta", all_metro: "All of metro Atlanta", other_h: "Other Georgia counties",
+  rights_h: "Know your rights",
   r1: "Do not open the door without a warrant signed by a judge", r2: "You have the right to remain silent",
   r3: "Do not sign anything without talking to a lawyer", hotline: "Rapid response line",
   f1: "Sources: public news and official statements. More sources coming.",
@@ -37,10 +40,27 @@ const NOTE = {
   stale: { es: "Los datos no se han actualizado recientemente.", en: "Data has not updated recently." },
 };
 
+const TXT = {
+  es: { none: "Marque uno o más condados.", open: "Abrir en ntfy", copy: "Copiar lista de temas", copied: "Copiado",
+        search: "Buscar condado", picked: (n) => `${n} ${n === 1 ? "condado" : "condados"}`,
+        how: "Toque «Abrir en ntfy» en cada uno, o copie los temas y péguelos en la app ntfy (Suscribirse a un tema)." },
+  en: { none: "Check one or more counties.", open: "Open in ntfy", copy: "Copy topic list", copied: "Copied",
+        search: "Search counties", picked: (n) => `${n} ${n === 1 ? "county" : "counties"}`,
+        how: "Tap “Open in ntfy” for each one, or copy the topics and paste them into the ntfy app (Subscribe to topic)." },
+};
+
 const ES = {};
 document.querySelectorAll("[data-i18n]").forEach((el) => { ES[el.dataset.i18n] = el.textContent; });
 let lang = "es";
 let data = null;
+let allCounties = null; // from counties.json: every Georgia county, for the alert picker
+
+// Selected counties stay on this device only (never sent anywhere).
+let selected = new Set();
+try { selected = new Set(JSON.parse(localStorage.getItem(STORE_KEY) || "[]")); } catch (e) { /* storage unavailable */ }
+function saveSelected() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify([...selected])); } catch (e) { /* ignore */ }
+}
 
 const $ = (id) => document.getElementById(id);
 function el(tag, cls, text) {
@@ -77,10 +97,10 @@ function render() {
   const grid = $("counties");
   grid.replaceChildren();
   const shown = data.counties
-    .filter((c) => c.metro || c.level_n > 0)
+    .filter((c) => c.metro || c.level_n > 0 || selected.has(c.fips))
     .sort((a, b) => b.level_n - a.level_n || a.name.localeCompare(b.name));
   for (const c of shown) {
-    const t = el("div", `tile lvl-${c.level_n}`);
+    const t = el("div", `tile lvl-${c.level_n}${selected.has(c.fips) ? " mine" : ""}`);
     t.append(el("b", null, c.name), el("span", null, LEVEL[lang][c.level] + (c.is_287g ? " · 287(g)" : "")));
     grid.append(t);
   }
@@ -96,14 +116,87 @@ function render() {
     list.append(li);
   }
 
-  const pick = $("county-pick");
-  if (!pick.options.length) {
-    for (const c of [...data.counties].sort((a, b) => a.name.localeCompare(b.name))) {
-      pick.append(new Option(c.name, c.fips));
-    }
-    pick.addEventListener("change", () => { $("topic").textContent = `${TOPIC_PREFIX}-${pick.value}`; });
-    pick.dispatchEvent(new Event("change"));
-  }
+  if (!$("metro-boxes").children.length) buildPicker();
+  $("county-filter").placeholder = TXT[lang].search;
+  $("county-filter").setAttribute("aria-label", TXT[lang].search);
+  renderPicked();
+}
+
+function pickerCounties() { return allCounties || data.counties; }
+
+function checkbox(c) {
+  const lab = el("label", "chk");
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.value = c.fips;
+  box.checked = selected.has(c.fips);
+  box.addEventListener("change", () => {
+    box.checked ? selected.add(c.fips) : selected.delete(c.fips);
+    saveSelected(); syncMetroAll(); renderPicked(); render();
+  });
+  lab.append(box, el("span", null, c.name.replace(/ County$/, "")));
+  lab.dataset.name = c.name.toLowerCase();
+  return lab;
+}
+
+function buildPicker() {
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  const metro = pickerCounties().filter((c) => c.metro).sort(byName);
+  const other = pickerCounties().filter((c) => !c.metro).sort(byName);
+  $("metro-boxes").replaceChildren(...metro.map(checkbox));
+  $("other-boxes").replaceChildren(...other.map(checkbox));
+  $("metro-all").addEventListener("change", (e) => {
+    for (const c of metro) e.target.checked ? selected.add(c.fips) : selected.delete(c.fips);
+    document.querySelectorAll("#metro-boxes input").forEach((b) => { b.checked = e.target.checked; });
+    saveSelected(); renderPicked(); render();
+  });
+  $("county-filter").addEventListener("input", (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll("#other-boxes label").forEach((l) => { l.hidden = q && !l.dataset.name.includes(q); });
+  });
+  if (other.some((c) => selected.has(c.fips))) document.querySelector("details.others").open = true;
+  syncMetroAll();
+}
+
+function syncMetroAll() {
+  const boxes = [...document.querySelectorAll("#metro-boxes input")];
+  const n = boxes.filter((b) => b.checked).length;
+  $("metro-all").checked = boxes.length > 0 && n === boxes.length;
+  $("metro-all").indeterminate = n > 0 && n < boxes.length;
+}
+
+function renderPicked() {
+  const box = $("picked");
+  box.replaceChildren();
+  const chosen = pickerCounties().filter((c) => selected.has(c.fips)).sort((a, b) => a.name.localeCompare(b.name));
+  if (!chosen.length) { box.append(el("p", "muted small", TXT[lang].none)); return; }
+  const topics = chosen.map((c) => `${TOPIC_PREFIX}-${c.fips}`);
+  const list = el("ul");
+  chosen.forEach((c, i) => {
+    const li = el("li");
+    const left = el("span");
+    left.append(el("b", null, c.name + " "), el("code", null, topics[i]));
+    const a = el("a", "btn", TXT[lang].open);
+    a.href = `${NTFY_URL}/${topics[i]}`;
+    a.rel = "noopener"; a.target = "_blank";
+    li.append(left, a);
+    list.append(li);
+  });
+  const copy = el("button", "btn", TXT[lang].copy);
+  copy.type = "button";
+  copy.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(topics.join("\n")); copy.textContent = TXT[lang].copied; }
+    catch (e) { copy.textContent = topics.join(", "); }
+    setTimeout(() => { copy.textContent = TXT[lang].copy; }, 2500);
+  });
+  box.append(el("b", null, TXT[lang].picked(chosen.length)), list, copy, el("p", "muted small", TXT[lang].how));
+}
+
+async function loadCounties() {
+  try {
+    const r = await fetch("counties.json");
+    if (r.ok) { allCounties = await r.json(); $("metro-boxes").replaceChildren(); $("other-boxes").replaceChildren(); render(); }
+  } catch (e) { /* picker falls back to the counties in data.json */ }
 }
 
 async function load() {
@@ -115,5 +208,6 @@ async function load() {
 
 $("lang-es").addEventListener("click", () => setLang("es"));
 $("lang-en").addEventListener("click", () => setLang("en"));
+loadCounties();
 load();
 setInterval(load, 60000);
