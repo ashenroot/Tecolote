@@ -1,0 +1,12 @@
+[Unit]
+Description=Tecolote nightly database backup
+
+[Service]
+Type=oneshot
+User=tecolote
+Group=tecolote
+ExecStart=/opt/tecolote/deploy/backup.sh
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/tecolote/data

@@ -7,17 +7,18 @@ Wants=network-online.target
 Type=simple
 User=tecolote
 Group=tecolote
-EnvironmentFile=/etc/tecolote.env
+WorkingDirectory=/opt/tecolote
+EnvironmentFile=/opt/tecolote/.env
 ExecStart=/opt/tecolote/.venv/bin/tecolote run
 Restart=on-failure
 RestartSec=30
 
-# Hardening
+# Hardening: the service can write only its data and the served page.
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/var/lib/tecolote -/var/www/tecolote
+ReadWritePaths=/opt/tecolote/data /opt/tecolote/public
 ProtectKernelTunables=true
 ProtectControlGroups=true
 RestrictSUIDSGID=true

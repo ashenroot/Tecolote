@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Run the tecolote CLI as the service user, e.g.:  sudo /opt/tecolote/bin/tecolote status
+# Settings come from /opt/tecolote/.env (loaded by the program itself).
+ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+if [[ $(id -un) == tecolote ]]; then exec "$ROOT/.venv/bin/tecolote" "$@"; fi
+exec sudo -u tecolote "$ROOT/.venv/bin/tecolote" "$@"

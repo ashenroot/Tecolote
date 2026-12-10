@@ -27,15 +27,27 @@ Tecolote runs as one systemd service on an Ubuntu server. It opens no ports of i
 Needs Caddy already installed and a domain whose DNS points at the server.
 
 ```bash
-git clone https://github.com/ashenroot/Tecolote /opt/tecolote-src && cd /opt/tecolote-src
+git clone https://github.com/ashenroot/Tecolote /opt/tecolote && cd /opt/tecolote
 sudo ./deploy/setup.sh
 ```
 
-`setup.sh` asks for the domain, a contact address for the User-Agent, the hotline number and an optional Anthropic API key. It then installs, adds `import /etc/caddy/tecolote.caddy` to your Caddyfile (after saving a backup, and restoring it if Caddy rejects the result), restarts the service and checks that it works. Re-run it any time to update or change answers. For a manual install, run `sudo DOMAIN=... ./deploy/install.sh` and add the import line yourself.
+`setup.sh` asks for the domain, a contact address for the User-Agent, the hotline number and an optional Anthropic API key. It then installs, adds `import /opt/tecolote/caddy/tecolote.caddy` to your Caddyfile (after saving a backup, and restoring it if Caddy rejects the result), restarts the service and checks that it works. Re-run it any time to update or change answers. For a manual install, run `sudo DOMAIN=... ./deploy/install.sh` from `/opt/tecolote` and add the import line yourself. The checkout must live at `/opt/tecolote`; if you cloned elsewhere, `setup.sh` moves it there, and it migrates an older install that used `/var/lib`, `/var/www` and `/etc` (it leaves the old data directories for you to delete).
 
-The Caddy block serves `/var/www/tecolote`, sets a strict CSP, marks `data.json` no-store, and discards access logs for this site even if your Caddyfile logs globally.
+The Caddy block serves `/opt/tecolote/public`, sets a strict CSP, marks `data.json` no-store, and discards access logs for this site even if your Caddyfile logs globally.
 
-The installer creates the `tecolote` user, `/opt/tecolote` (code and venv), `/var/lib/tecolote` (SQLite, backups), `/var/www/tecolote` (page and `data.json`), the systemd unit and a nightly backup cron (03:17). Re-run it to update.
+Everything lives in `/opt/tecolote`:
+
+| Path | Contents |
+|---|---|
+| `.env` | settings and secrets (not in git) |
+| `data/` | SQLite database and `backups/` |
+| `public/` | the served page and `data.json` |
+| `caddy/` | the generated site block |
+| `.venv/` | Python environment |
+
+Outside it there are only the `tecolote` system user, links to three systemd units (service, backup service, backup timer at 03:17), and the one `import` line in your Caddyfile. Re-run `setup.sh` to update.
+
+Check on it: `sudo /opt/tecolote/bin/tecolote status`.
 
 ### Option B: page on Cloudflare Pages, data in R2 (more resilient)
 
@@ -46,7 +58,7 @@ Run the installer without `DOMAIN`. After each publish the collector uploads `da
    ```json
    [{"AllowedOrigins": ["https://tecolote.example.org"], "AllowedMethods": ["GET"], "AllowedHeaders": ["*"], "MaxAgeSeconds": 300}]
    ```
-3. **API token:** R2 > Manage API tokens, *Object Read & Write*, restricted to this bucket. Put the account ID, bucket and keys in `/etc/tecolote.env` (`R2_*`).
+3. **API token:** R2 > Manage API tokens, *Object Read & Write*, restricted to this bucket. Put the account ID, bucket and keys in `/opt/tecolote/.env` (`R2_*`).
 4. **Page:** `DATA_URL=https://data.example.org/data.json deploy/build-pages.sh`, then upload `tecolote-pages.zip` under Workers & Pages > Create > Pages > Upload assets, and add your domain. Re-upload only when the page itself changes.
 5. Leave Cloudflare Web Analytics off. Cloudflare's own edge logs are outside Tecolote's control.
 
@@ -93,7 +105,7 @@ $ tecolote probe https://example.com/feed/ --georgia-only --items
 | `config/counties.yaml` | metro Atlanta set, 287(g) counties |
 | `config/places.yaml` | city → county map (Georgia-only and shared names) |
 | `config/ga_counties.csv` | all 159 counties with FIPS |
-| `/etc/tecolote.env` | secrets and paths (see `.env.example`) |
+| `/opt/tecolote/.env` | secrets and paths (see `.env.example`) |
 
 ## Push alerts (ntfy)
 
@@ -101,14 +113,14 @@ Topics are per county: `<NTFY_TOPIC_PREFIX>-<fips>`, e.g. `ga-13135` for Gwinnet
 
 1. Use ntfy.sh, or self-host on the same VPS ([docs.ntfy.sh/install](https://docs.ntfy.sh/install/)) and add an `ntfy.` site block to your Caddy setup.
 2. If self-hosting, set `auth-default-access: read-only` so anyone can subscribe but only you can publish. Create a user and token: `ntfy user add --role=admin tecolote` then `ntfy token add tecolote`.
-3. Put `NTFY_BASE_URL` and `NTFY_TOKEN` in `/etc/tecolote.env`.
+3. Put `NTFY_BASE_URL` and `NTFY_TOKEN` in `/opt/tecolote/.env`.
 4. Review drafts with `tecolote alerts` and send with `tecolote approve ID`.
 
 ## Backup and restore
 
-Nightly `sqlite3 .backup` to `/var/lib/tecolote/backups` (14 kept). Set `BACKUP_TARGET` for an off-box rsync copy.
+Nightly `sqlite3 .backup` to `/opt/tecolote/data/backups` (14 kept). Set `BACKUP_TARGET` for an off-box rsync copy.
 
-To restore on a new VPS: run the server steps, `systemctl stop tecolote`, `gunzip` the latest backup to `/var/lib/tecolote/tecolote.db` (owned by `tecolote`), then `systemctl start tecolote`.
+To restore on a new VPS: run the server steps, `systemctl stop tecolote`, `gunzip` the latest backup to `/opt/tecolote/data/tecolote.db` (owned by `tecolote`), then `systemctl start tecolote`.
 
 ## Before going live
 

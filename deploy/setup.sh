@@ -1,27 +1,43 @@
 #!/usr/bin/env bash
-# One-command setup for a server that already runs Caddy (option A).
-#   cd /opt/tecolote-src && sudo ./deploy/setup.sh
-# Asks four questions, then installs, configures, adds the Caddy import (with a backup
+# One-command setup for a server that already runs Caddy.
+#   sudo ./deploy/setup.sh        (from any checkout; it moves itself to /opt/tecolote)
+# Asks a few questions, then installs, configures, adds the Caddy import (with a backup
 # and automatic rollback if Caddy rejects it), restarts, and checks that it works.
-# Safe to re-run: it remembers earlier answers in /etc/tecolote.env.
+# Everything ends up in /opt/tecolote. An older install (/var/lib, /var/www, /etc) is
+# migrated automatically. Safe to re-run: it remembers earlier answers in /opt/tecolote/.env.
 set -euo pipefail
 [[ $EUID -eq 0 ]] || { echo "run with sudo"; exit 1; }
-cd "$(dirname "$0")/.."
-ENV_FILE=/etc/tecolote.env
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT=/opt/tecolote
+
+if [[ $HERE != "$ROOT" ]]; then
+  if [[ -e $ROOT/.git ]]; then
+    echo "A checkout already exists at $ROOT. Run:  cd $ROOT && sudo ./deploy/setup.sh"; exit 1
+  fi
+  echo "== moving this checkout to $ROOT"
+  systemctl stop tecolote 2>/dev/null || true
+  [[ -e $ROOT ]] && mv "$ROOT" "$ROOT.legacy-$(date +%s)"
+  mv "$HERE" "$ROOT"
+  exec "$ROOT/deploy/setup.sh" "$@"
+fi
+cd "$ROOT"
+ENV_FILE="$ROOT/.env"
+
+./deploy/migrate-legacy.sh
 
 getenv() { sed -n "s/^$1=//p" "$ENV_FILE" 2>/dev/null | tr -d '"' | head -1; }
 setenv() {  # setenv KEY VALUE  (value may contain anything except newlines)
   local tmp; tmp="$(mktemp)"
   grep -v "^$1=" "$ENV_FILE" > "$tmp" || true
   printf '%s="%s"\n' "$1" "$2" >> "$tmp"
-  install -m 640 -o root -g tecolote "$tmp" "$ENV_FILE"; rm -f "$tmp"
+  cat "$tmp" > "$ENV_FILE"; rm -f "$tmp"
 }
 ask() {  # ask "Prompt" default -> answer on stdout
   local a; read -r -p "$1${2:+ [$2]}: " a </dev/tty; echo "${a:-$2}"
 }
 
-if [[ -d .git ]] && git remote get-url origin >/dev/null 2>&1; then
-  echo "== updating checkout"; git pull -q --ff-only || echo "   (could not update; using current files)"
+if [[ -d .git ]]; then
+  echo "== updating checkout"; git -c safe.directory='*' pull -q --ff-only || echo "   (could not update; using current files)"
 fi
 
 echo
@@ -33,7 +49,7 @@ read -r -s -p "Anthropic API key for the LLM classifier (Enter to skip): " APIKE
 
 getent hosts "$DOMAIN" >/dev/null || echo "WARNING: $DOMAIN does not resolve yet; Caddy cannot get a certificate until DNS points here."
 
-# First install creates /etc/tecolote.env and the tecolote user; answers are written after.
+# First install creates /opt/tecolote/.env and the tecolote user; answers are written after.
 DOMAIN="$DOMAIN" CADDY_IMPORT=auto ./deploy/install.sh
 
 setenv TECOLOTE_CONTACT "$CONTACT"
@@ -47,12 +63,12 @@ DOMAIN="$DOMAIN" CADDY_IMPORT=auto ./deploy/install.sh >/dev/null
 echo "== checks"
 sleep 3
 systemctl is-active --quiet tecolote && echo "   service: running" || { echo "   service: NOT running"; journalctl -u tecolote -n 15 --no-pager; exit 1; }
-sudo -u tecolote bash -c "set -a; . $ENV_FILE; set +a; /opt/tecolote/.venv/bin/tecolote publish" || true
-[[ -f /var/www/tecolote/data.json ]] && echo "   data.json: written" || echo "   data.json: missing"
+./bin/tecolote publish || true
+[[ -f /opt/tecolote/public/data.json ]] && echo "   data.json: written" || echo "   data.json: missing"
 if curl -fsS -o /dev/null --max-time 15 "https://$DOMAIN/data.json"; then echo "   https://$DOMAIN/data.json: reachable"
 else echo "   https://$DOMAIN: not reachable yet (DNS or certificate still pending; try again in a few minutes)"; fi
-grep -q "NÚMERO DE LÍNEA" /var/www/tecolote/index.html && echo "   WARNING: hotline placeholder still on the page (re-run and enter a number)"
+grep -q "NÚMERO DE LÍNEA" /opt/tecolote/public/index.html && echo "   WARNING: hotline placeholder still on the page (re-run and enter a number)"
 [[ -n $APIKEY || -n $(getenv ANTHROPIC_API_KEY) ]] && echo "   LLM classifier: on" || echo "   LLM classifier: off (rules only)"
 echo
-echo "Done. Page: https://$DOMAIN    Check on it: sudo tecolote status    Logs: journalctl -u tecolote -f"
+echo "Done. Page: https://$DOMAIN    Check on it: sudo /opt/tecolote/bin/tecolote status    Logs: journalctl -u tecolote -f"
 echo "Alerts stay as drafts until approved: tecolote alerts / tecolote approve ID"

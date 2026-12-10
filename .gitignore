@@ -10,3 +10,6 @@ __pycache__/
 .pytest_cache/
 dist/
 tecolote-pages.zip
+data/
+public/
+caddy/
