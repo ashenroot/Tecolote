@@ -33,7 +33,7 @@ sudo ./deploy/setup.sh
 
 `setup.sh` asks for the domain, a contact address for the User-Agent, the hotline number and an optional Anthropic API key. It then installs, adds `import /etc/caddy/tecolote.caddy` to your Caddyfile (after saving a backup, and restoring it if Caddy rejects the result), restarts the service and checks that it works. Re-run it any time to update or change answers. For a manual install, run `sudo DOMAIN=... ./deploy/install.sh` and add the import line yourself.
 
-The Caddy block `/var/www/tecolote`, sets a strict CSP, marks `data.json` no-store, and discards access logs for this site even if your Caddyfile logs globally.
+The Caddy block serves `/var/www/tecolote`, sets a strict CSP, marks `data.json` no-store, and discards access logs for this site even if your Caddyfile logs globally.
 
 The installer creates the `tecolote` user, `/opt/tecolote` (code and venv), `/var/lib/tecolote` (SQLite, backups), `/var/www/tecolote` (page and `data.json`), the systemd unit and a nightly backup cron (03:17). Re-run it to update.
 
