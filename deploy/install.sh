@@ -1,15 +1,21 @@
 #!/usr/bin/env bash
-# Installs the Tecolote collector as a systemd service on an existing Ubuntu server.
-# Run as root from the repo checkout:   sudo ./deploy/install.sh
-# It does not touch Caddy, ufw or any other service, and opens no ports: the page is
-# hosted on Cloudflare Pages and data.json is uploaded to R2 (see README).
-# Safe to re-run: it updates code, venv and unit in place.
+# Installs Tecolote as a systemd service on an existing Ubuntu server.
+# Run as root from the repo checkout.
+#
+#   sudo DOMAIN=tecolote.example.org ./deploy/install.sh   # serve the page from this server
+#   sudo ./deploy/install.sh                               # collector only (page on Cloudflare, see README)
+#
+# It never edits your Caddyfile, and never touches ufw or other services. With DOMAIN
+# set it writes /etc/caddy/tecolote.caddy and tells you the one line to add to import it.
+# Safe to re-run: it updates code, venv, unit and site in place.
 set -euo pipefail
 
 APP_USER=tecolote
 APP_DIR=/opt/tecolote
 DATA_DIR=/var/lib/tecolote
 ENV_FILE=/etc/tecolote.env
+WEB_DIR=/var/www/tecolote
+DOMAIN="${DOMAIN:-}"
 SRC_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 
 [[ $EUID -eq 0 ]] || { echo "run as root"; exit 1; }
@@ -31,11 +37,22 @@ python3 -m venv "$APP_DIR/.venv"
 "$APP_DIR/.venv/bin/pip" install -q --upgrade pip
 "$APP_DIR/.venv/bin/pip" install -q "$APP_DIR"
 
+if [[ -n $DOMAIN ]]; then
+  echo "== site files"
+  getent group caddy >/dev/null || { echo "no caddy group: is Caddy installed?"; exit 1; }
+  install -d -o "$APP_USER" -g caddy -m 755 "$WEB_DIR"
+  rsync -a --exclude data.json "$APP_DIR/web/" "$WEB_DIR/"
+  chown -R "$APP_USER":caddy "$WEB_DIR"
+fi
+
 echo "== environment"
 if [[ ! -f $ENV_FILE ]]; then
   install -m 600 -o root -g "$APP_USER" "$APP_DIR/.env.example" "$ENV_FILE"
   chmod 640 "$ENV_FILE"
-  echo "   created $ENV_FILE  (edit it: user agent, R2 keys, optional API key, ntfy)"
+  echo "   created $ENV_FILE  (edit it: user agent, optional API key, ntfy)"
+fi
+if [[ -n $DOMAIN ]]; then
+  sed -i "s#^TECOLOTE_PUBLIC_DIR=.*#TECOLOTE_PUBLIC_DIR=$WEB_DIR#; s#^TECOLOTE_PAGE_URL=.*#TECOLOTE_PAGE_URL=https://$DOMAIN#" "$ENV_FILE"
 fi
 
 echo "== validate config"
@@ -53,6 +70,18 @@ cat > /etc/cron.d/tecolote-backup <<EOF
 17 3 * * * $APP_USER /usr/local/bin/tecolote-backup >> $DATA_DIR/backups/backup.log 2>&1
 EOF
 
+if [[ -n $DOMAIN ]]; then
+  echo "== caddy site block"
+  sed "s/__DOMAIN__/$DOMAIN/g" "$APP_DIR/deploy/selfhost/Caddyfile" > /etc/caddy/tecolote.caddy
+  if grep -qs "import /etc/caddy/tecolote.caddy" /etc/caddy/Caddyfile; then
+    caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
+  else
+    echo "   add this line to /etc/caddy/Caddyfile, then run: caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy"
+    echo "       import /etc/caddy/tecolote.caddy"
+  fi
+  echo "   DNS: point $DOMAIN at this server so Caddy can get a certificate."
+fi
+
 echo
 echo "done. Logs: journalctl -u tecolote -f"
-echo "Next: fill in /etc/tecolote.env (R2_* keys), then: systemctl restart tecolote"
+echo "Next: edit $ENV_FILE, then: systemctl restart tecolote"

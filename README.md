@@ -16,39 +16,46 @@ collectors (RSS today) → classify (keywords, optional LLM) → geo-resolve to 
 - **Levels:** 0 = nothing; 1 = one class; 2 = two classes; 3 = three or more, or official plus one other.
 - **Echo control:** syndicated copies of the same story (same normalized title) count once.
 - **Geo:** county names need a qualifier ("Gwinnett County", "condado de Hall"). Names shared with other states (Columbus, Athens and similar) need a Georgia cue. Outlet names in titles are stripped before resolving, so a "Telemundo Atlanta" story about Boston does not land in Fulton.
-- **Privacy:** raw events (URLs, snippets) are deleted after 72 hours. Only daily per-county aggregates are kept. The public JSON has no URLs or snippets. Caddy keeps no access logs.
+- **Privacy:** raw events (URLs, snippets) are deleted after 72 hours. Only daily per-county aggregates are kept. The public JSON has no URLs or snippets. The Caddy site block discards access logs.
 
 ## Deployment
 
-Two parts:
+Tecolote runs as one systemd service on an Ubuntu server. It opens no ports of its own, never edits your Caddyfile, and does not touch ufw or other services, so it can share a server with other software.
 
-- **Collector** (this repo's Python service) runs on any Ubuntu server as a systemd unit. It opens no ports and does not touch Caddy, ufw or other services, so it can share a server with other software.
-- **Page** is static and hosted on Cloudflare Pages (free). After each publish (every 5 minutes) the collector uploads `data.json` to a Cloudflare R2 bucket, and the page reads it from there. If the server goes down, the page stays up and shows a staleness warning after 20 minutes.
+### Option A: this server serves the page (default)
 
-### 1. Cloudflare (once)
-
-1. **R2 bucket:** create `tecolote-data`. Under Settings, connect a custom domain such as `data.example.org` (public access). Use the custom domain, not the `r2.dev` URL.
-2. **CORS** on the bucket (Settings > CORS policy), with your page's origin:
-   ```json
-   [{"AllowedOrigins": ["https://tecolote.example.org"], "AllowedMethods": ["GET"], "AllowedHeaders": ["*"], "MaxAgeSeconds": 300}]
-   ```
-3. **API token:** R2 > Manage API tokens > Create, permission *Object Read & Write*, restricted to this bucket. Note the access key ID, secret, and your account ID.
-4. **Page:** run `DATA_URL=https://data.example.org/data.json deploy/build-pages.sh`, then in Workers & Pages > Create > Pages > *Upload assets*, upload `tecolote-pages.zip` (or the `dist/` folder). Add your custom domain. Re-upload only when the page itself changes.
-5. **Privacy:** leave Web Analytics off for both the Pages project and the zone. Tecolote keeps no logs; Cloudflare's own edge logs are outside its control.
-
-### 2. Server
+Needs Caddy already installed and a domain whose DNS points at the server.
 
 ```bash
 git clone https://github.com/ashenroot/Tecolote /opt/tecolote-src && cd /opt/tecolote-src
-sudo ./deploy/install.sh
-sudoedit /etc/tecolote.env     # user agent, TECOLOTE_PAGE_URL, R2_* values, optional ANTHROPIC_API_KEY, NTFY_*
+sudo DOMAIN=tecolote.example.org ./deploy/install.sh
+sudoedit /etc/tecolote.env     # user agent, optional ANTHROPIC_API_KEY, NTFY_*
 sudo systemctl restart tecolote
-journalctl -u tecolote -f      # look for "uploaded data.json to r2://..."
+journalctl -u tecolote -f
 ```
 
-The installer creates the `tecolote` user, `/opt/tecolote` (code and venv), `/var/lib/tecolote` (SQLite, backups), the systemd unit and a nightly backup cron (03:17). Re-run it to update. Without `R2_*` set, the service still runs and writes only the local file.
+The installer prints one line to add to `/etc/caddy/Caddyfile`:
 
-Self-hosting the page with Caddy instead is possible: see `deploy/selfhost/Caddyfile`.
+```
+import /etc/caddy/tecolote.caddy
+```
+
+then run `caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy`. The snippet serves `/var/www/tecolote`, sets a strict CSP, marks `data.json` no-store, and discards access logs for this site even if your Caddyfile logs globally.
+
+The installer creates the `tecolote` user, `/opt/tecolote` (code and venv), `/var/lib/tecolote` (SQLite, backups), `/var/www/tecolote` (page and `data.json`), the systemd unit and a nightly backup cron (03:17). Re-run it to update.
+
+### Option B: page on Cloudflare Pages, data in R2 (more resilient)
+
+Run the installer without `DOMAIN`. After each publish the collector uploads `data.json` to an R2 bucket and the page reads it from there, so the page stays up if the server goes down.
+
+1. **R2 bucket** `tecolote-data`; connect a custom domain such as `data.example.org` (not `r2.dev`).
+2. **CORS** on the bucket, with your page's origin:
+   ```json
+   [{"AllowedOrigins": ["https://tecolote.example.org"], "AllowedMethods": ["GET"], "AllowedHeaders": ["*"], "MaxAgeSeconds": 300}]
+   ```
+3. **API token:** R2 > Manage API tokens, *Object Read & Write*, restricted to this bucket. Put the account ID, bucket and keys in `/etc/tecolote.env` (`R2_*`).
+4. **Page:** `DATA_URL=https://data.example.org/data.json deploy/build-pages.sh`, then upload `tecolote-pages.zip` under Workers & Pages > Create > Pages > Upload assets, and add your domain. Re-upload only when the page itself changes.
+5. Leave Cloudflare Web Analytics off. Cloudflare's own edge logs are outside Tecolote's control.
 
 ## Local development
 
@@ -98,7 +105,7 @@ $ tecolote probe https://example.com/feed/ --georgia-only --items
 
 Topics are per county: `<NTFY_TOPIC_PREFIX>-<fips>`, e.g. `ga-13135` for Gwinnett.
 
-1. Use ntfy.sh, or self-host on the same VPS ([docs.ntfy.sh/install](https://docs.ntfy.sh/install/)) and use your existing reverse proxy (an example block is in `deploy/selfhost/Caddyfile`).
+1. Use ntfy.sh, or self-host on the same VPS ([docs.ntfy.sh/install](https://docs.ntfy.sh/install/)) and add an `ntfy.` site block to your Caddy setup.
 2. If self-hosting, set `auth-default-access: read-only` so anyone can subscribe but only you can publish. Create a user and token: `ntfy user add --role=admin tecolote` then `ntfy token add tecolote`.
 3. Put `NTFY_BASE_URL` and `NTFY_TOKEN` in `/etc/tecolote.env`.
 4. Review drafts with `tecolote alerts` and send with `tecolote approve ID`.

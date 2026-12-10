@@ -1,5 +1,9 @@
-# Caddy writes no access log unless a `log` directive is added. Keep it that way.
+# Site block for Tecolote, imported from your main Caddyfile by install.sh instructions.
+# Access logs are discarded for this site even if your Caddyfile enables them globally.
 __DOMAIN__ {
+	log {
+		output discard
+	}
 	root * /var/www/tecolote
 	file_server
 
