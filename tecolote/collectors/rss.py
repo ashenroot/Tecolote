@@ -9,12 +9,14 @@ import calendar
 import hashlib
 import logging
 import re
+import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import feedparser
 import httpx
+from urllib.parse import urlparse
 
 from ..config import Config, Source
 from ..core import geo
@@ -26,6 +28,37 @@ log = logging.getLogger(__name__)
 TAG = re.compile(r"<[^>]+>")
 
 
+# Minimum seconds between requests to one host. Google News serves many of our sources
+# and answers 429 when they arrive together (all collectors run at startup).
+HOST_SPACING = {"news.google.com": 5.0}
+_last_request: dict[str, float] = {}
+
+
+def _throttle(url: str) -> None:
+    host = urlparse(url).netloc
+    gap = HOST_SPACING.get(host, 0)
+    if gap:
+        wait = _last_request.get(host, 0) + gap - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        _last_request[host] = time.monotonic()
+
+
+def _get(url: str, headers: dict) -> httpx.Response:
+    _throttle(url)
+    r = httpx.get(url, headers=headers, timeout=20, follow_redirects=True)
+    if r.status_code == 429:           # one polite retry, then let the next scheduled run try
+        try:
+            delay = min(float(r.headers.get("retry-after", 30)), 60)
+        except ValueError:
+            delay = 30
+        log.warning("429 from %s; retrying in %.0fs", urlparse(url).netloc, delay)
+        time.sleep(delay)
+        _throttle(url)
+        r = httpx.get(url, headers=headers, timeout=20, follow_redirects=True)
+    return r
+
+
 def fetch(source: Source, store: Store, settings: Settings) -> bytes | None:
     if source.url.startswith("file://"):          # tests and local fixtures
         return Path(source.url[7:]).read_bytes()
@@ -34,7 +67,7 @@ def fetch(source: Source, store: Store, settings: Settings) -> bytes | None:
         headers["If-None-Match"] = etag
     if lm := store.get_meta(f"lastmod:{source.id}"):
         headers["If-Modified-Since"] = lm
-    r = httpx.get(source.url, headers=headers, timeout=20, follow_redirects=True)
+    r = _get(source.url, headers)
     if r.status_code == 304:
         return None
     r.raise_for_status()

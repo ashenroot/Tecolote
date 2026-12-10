@@ -66,3 +66,30 @@ def test_status_reports_runs(cfg, store, tmp_path, capsys, monkeypatch):
     status(cfg, store, s)
     out = capsys.readouterr().out
     assert "data.json:" in out and first in out and "+3 new" in out and "never run" in out
+
+
+def test_google_news_requests_are_spaced(monkeypatch):
+    from tecolote.collectors import rss as rss_mod
+    sleeps = []
+    clock = [1000.0]
+    monkeypatch.setattr(rss_mod.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(rss_mod.time, "sleep", lambda s: (sleeps.append(s), clock.__setitem__(0, clock[0] + s)))
+    rss_mod._last_request.clear()
+    rss_mod._throttle("https://news.google.com/rss/search?q=a")
+    rss_mod._throttle("https://news.google.com/rss/search?q=b")
+    rss_mod._throttle("https://www.wsbtv.com/feed")
+    assert len(sleeps) == 1 and 4.9 < sleeps[0] <= 5.0
+
+
+def test_429_retries_once(monkeypatch):
+    import httpx
+    from tecolote.collectors import rss as rss_mod
+    calls = []
+
+    def fake_get(url, **kw):
+        calls.append(url)
+        return httpx.Response(429 if len(calls) == 1 else 200, headers={"retry-after": "2"}, content=b"<rss/>")
+    monkeypatch.setattr(rss_mod.httpx, "get", fake_get)
+    monkeypatch.setattr(rss_mod.time, "sleep", lambda s: None)
+    r = rss_mod._get("https://example.com/feed", {})
+    assert r.status_code == 200 and len(calls) == 2
