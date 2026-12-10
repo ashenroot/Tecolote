@@ -71,9 +71,28 @@ cat > /etc/cron.d/tecolote-backup <<EOF
 EOF
 
 if [[ -n $DOMAIN ]]; then
+  HOTLINE="$(sed -n 's/^TECOLOTE_HOTLINE=//p' "$ENV_FILE" | tr -d '"' | head -1)"
+  if [[ -n $HOTLINE && -f $WEB_DIR/index.html ]]; then
+    echo "== hotline number"
+    python3 - "$WEB_DIR/index.html" "$HOTLINE" <<'PY'
+import sys, pathlib
+p = pathlib.Path(sys.argv[1]); p.write_text(p.read_text().replace("[NÚMERO DE LÍNEA]", sys.argv[2]))
+PY
+  fi
   echo "== caddy site block"
   sed "s/__DOMAIN__/$DOMAIN/g" "$APP_DIR/deploy/selfhost/Caddyfile" > /etc/caddy/tecolote.caddy
-  if grep -qs "import /etc/caddy/tecolote.caddy" /etc/caddy/Caddyfile; then
+  IMPORT="import /etc/caddy/tecolote.caddy"
+  if [[ ${CADDY_IMPORT:-} == auto ]] && ! grep -qsF "$IMPORT" /etc/caddy/Caddyfile; then
+    cp /etc/caddy/Caddyfile "/etc/caddy/Caddyfile.bak-tecolote-$(date +%s)"
+    printf '\n%s\n' "$IMPORT" >> /etc/caddy/Caddyfile
+    if ! caddy validate --config /etc/caddy/Caddyfile >/dev/null 2>&1; then
+      cp "$(ls -t /etc/caddy/Caddyfile.bak-tecolote-* | head -1)" /etc/caddy/Caddyfile
+      echo "   Caddy rejected the config; your Caddyfile was restored. Error:"
+      caddy validate --config /etc/caddy/Caddyfile 2>&1 | tail -5 || true
+      exit 1
+    fi
+  fi
+  if grep -qsF "$IMPORT" /etc/caddy/Caddyfile; then
     caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
   else
     echo "   add this line to /etc/caddy/Caddyfile, then run: caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy"
