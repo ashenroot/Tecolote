@@ -58,6 +58,14 @@ fi
 echo "== validate config"
 sudo -u "$APP_USER" bash -c "set -a; . '$ENV_FILE'; set +a; '$APP_DIR/.venv/bin/tecolote' check-config"
 
+echo "== command wrapper"
+cat > /usr/local/bin/tecolote <<WRAP
+#!/usr/bin/env bash
+# Runs the tecolote CLI as the service user with the service environment.
+exec sudo -u $APP_USER bash -c 'set -a; . $ENV_FILE; set +a; exec $APP_DIR/.venv/bin/tecolote "\$@"' tecolote "\$@"
+WRAP
+chmod 755 /usr/local/bin/tecolote
+
 echo "== systemd"
 install -m 644 "$APP_DIR/deploy/tecolote.service" /etc/systemd/system/tecolote.service
 systemctl daemon-reload
@@ -102,5 +110,5 @@ PY
 fi
 
 echo
-echo "done. Logs: journalctl -u tecolote -f"
+echo "done. Check on it any time with: sudo tecolote status     Logs: journalctl -u tecolote -f"
 echo "Next: edit $ENV_FILE, then: systemctl restart tecolote"

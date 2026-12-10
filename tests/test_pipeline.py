@@ -51,3 +51,18 @@ def test_alert_drafted_on_rise(cfg, store, tmp_path):
     assert len(pending) == 1 and pending[0]["level"] == 2
     publish(cfg, store, tmp_path / "web", now=NOW)        # no repeat at same level
     assert len(store.pending_alerts()) == 1
+
+
+def test_status_reports_runs(cfg, store, tmp_path, capsys, monkeypatch):
+    from tecolote.__main__ import status
+    from tecolote.publish.build_json import publish
+    from tecolote.runner import _tracked
+    from tecolote.settings import Settings
+    s = Settings.from_env()
+    s = Settings(**{**s.__dict__, "public_dir": tmp_path})
+    publish(cfg, store, tmp_path, NOW)
+    first = cfg.sources[0].id
+    _tracked(store, first, lambda: 3)
+    status(cfg, store, s)
+    out = capsys.readouterr().out
+    assert "data.json:" in out and first in out and "+3 new" in out and "never run" in out

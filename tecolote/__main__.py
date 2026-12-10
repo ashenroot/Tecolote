@@ -8,6 +8,7 @@
   tecolote alerts           list pending alerts
   tecolote approve ID       send alert ID to its county's ntfy topic
   tecolote reject ID        discard alert ID
+  tecolote status           what is running, per-source results, data.json age
   tecolote probe URL...     check candidate feeds (see tecolote/probe.py)
 """
 from __future__ import annotations
@@ -24,6 +25,46 @@ from .publish import alerts as alerts_mod
 from .publish.build_json import publish
 from .runner import make_uploader
 from .settings import Settings
+
+
+def status(cfg, store, s) -> int:
+    import json
+    from .core.store import parse_iso, utcnow
+    now = utcnow()
+
+    def ago(ts: str) -> str:
+        m = (now - parse_iso(ts)).total_seconds() / 60
+        return f"{m:.0f}m ago" if m < 120 else f"{m / 60:.1f}h ago"
+
+    path = s.public_dir / "data.json"
+    if path.exists():
+        d = json.loads(path.read_text())
+        levels = [c["level_n"] for c in d["counties"]]
+        print(f"data.json: {ago(d['generated_at'])}, {len(d['signals'])} signals, "
+              f"{sum(1 for x in levels if x > 0)} counties above Bajo  ({path})")
+    else:
+        print(f"data.json: MISSING at {path}")
+    rows = store.recent_events(now.replace(year=now.year - 1))
+    by_src: dict[str, int] = {}
+    for r in rows:
+        by_src[r["source"]] = by_src.get(r["source"], 0) + 1
+    print(f"events stored: {len(rows)} (raw events expire after 72h)\n")
+    print(f"{'source':<20} {'last run':<12} {'result':<8} {'events':>6}")
+    never = 0
+    for src in cfg.sources:
+        if not src.enabled:
+            continue
+        v = store.get_meta(f"run:{src.id}")
+        if not v:
+            never += 1
+            print(f"{src.id:<20} {'never':<12} {'-':<8} {by_src.get(src.id, 0):>6}")
+            continue
+        ts, state, detail = v.split("|", 2)
+        res = f"+{detail} new" if state == "ok" else "ERROR"
+        print(f"{src.id:<20} {ago(ts):<12} {res:<8} {by_src.get(src.id, 0):>6}" + (f"   {detail}" if state != "ok" else ""))
+    if never:
+        print(f"\n{never} source(s) have never run: is the service running? (systemctl status tecolote)")
+    return 0
 
 
 def probe_main(argv: list[str]) -> int:
@@ -57,7 +98,7 @@ def main(argv: list[str] | None = None) -> int:
         return probe_main(argv[1:])
     p = argparse.ArgumentParser(prog="tecolote")
     p.add_argument("command", choices=["run", "once", "publish", "purge", "check-config",
-                                       "alerts", "approve", "reject"])
+                                       "alerts", "approve", "reject", "status"])
     p.add_argument("id", nargs="?", type=int)
     p.add_argument("-v", "--verbose", action="store_true")
     a = p.parse_args(argv)
@@ -80,6 +121,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     store = Store(s.db_path)
+    if a.command == "status":
+        return status(cfg, store, s)
     if a.command == "publish":
         d = publish(cfg, store, s.public_dir, uploader=make_uploader(s))
         print(f"published: metro {d['metro']['level']}, {len(d['signals'])} signals")

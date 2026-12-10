@@ -10,7 +10,7 @@ from typing import Callable
 
 from . import config as config_mod
 from .collectors import rss
-from .core.store import Store
+from .core.store import Store, iso, utcnow
 from .publish.build_json import publish
 from .publish import r2
 
@@ -33,6 +33,16 @@ class Job:
     next_at: float = 0.0
 
 
+def _tracked(store: Store, source_id: str, fn: Callable[[], int]) -> None:
+    """Record the outcome of each collector run so `tecolote status` can show it."""
+    try:
+        added = fn()
+    except Exception as e:  # noqa: BLE001
+        store.set_meta(f"run:{source_id}", f"{iso(utcnow())}|error|{type(e).__name__}: {e}"[:300])
+        raise
+    store.set_meta(f"run:{source_id}", f"{iso(utcnow())}|ok|{added}")
+
+
 def build_jobs(settings: Settings) -> tuple[list[Job], Store]:
     cfg = config_mod.load(settings.config_dir)
     store = Store(settings.db_path)
@@ -42,7 +52,7 @@ def build_jobs(settings: Settings) -> tuple[list[Job], Store]:
             continue
         if src.kind == "rss":
             jobs.append(Job(f"rss:{src.id}", src.every_minutes * 60,
-                            lambda s=src: rss.collect(s, cfg, store, settings)))
+                            lambda s=src: _tracked(store, s.id, lambda: rss.collect(s, cfg, store, settings))))
     jobs.append(Job("publish", 300, lambda: publish(cfg, store, settings.public_dir, uploader=make_uploader(settings))))
     jobs.append(Job("retention", 3600, lambda: log.info("purged %d rows", store.purge_expired())))
     return jobs, store

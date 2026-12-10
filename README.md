@@ -73,6 +73,7 @@ python3 -m http.server -d web 8000
 | `tecolote alerts` | list pending alert drafts |
 | `tecolote approve ID` / `reject ID` | send or discard a draft |
 | `tecolote probe URL... [--georgia-only] [--items] [--llm]` | check a candidate feed before adding it |
+| `tecolote status` | service health: data.json age, per-source last run, events stored |
 | `tecolote probe --configured` | re-check every feed in `sources.yaml` |
 
 ## Checking a feed

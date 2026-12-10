@@ -54,5 +54,5 @@ else echo "   https://$DOMAIN: not reachable yet (DNS or certificate still pendi
 grep -q "NÚMERO DE LÍNEA" /var/www/tecolote/index.html && echo "   WARNING: hotline placeholder still on the page (re-run and enter a number)"
 [[ -n $APIKEY || -n $(getenv ANTHROPIC_API_KEY) ]] && echo "   LLM classifier: on" || echo "   LLM classifier: off (rules only)"
 echo
-echo "Done. Watch it: journalctl -u tecolote -f      Page: https://$DOMAIN"
+echo "Done. Page: https://$DOMAIN    Check on it: sudo tecolote status    Logs: journalctl -u tecolote -f"
 echo "Alerts stay as drafts until approved: tecolote alerts / tecolote approve ID"
