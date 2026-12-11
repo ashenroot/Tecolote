@@ -15,7 +15,7 @@ const EN = {
   risk2: "ICE check-in appointments", risk3: "Immigration court hearings", risk4: "Traffic stops in 287(g) counties",
   alerts_h: "Get alerts for your counties", alerts_p: "No account, no name, no phone number. Check the counties you care about and subscribe to each in the free ntfy app.",
   metro_group: "Metro Atlanta", all_metro: "All of metro Atlanta", other_h: "Other Georgia counties",
-  rights_h: "Know your rights",
+  res_link: "Resources", rights_h: "Know your rights",
   r1: "Do not open the door without a warrant signed by a judge", r2: "You have the right to remain silent",
   r3: "Do not sign anything without talking to a lawyer", hotline: "Rapid response line",
   f1: "Sources: public news and official statements. More sources coming.",
@@ -82,6 +82,7 @@ function setLang(l) {
   document.querySelectorAll("[data-i18n]").forEach((n) => {
     n.textContent = (l === "en" ? EN : ES)[n.dataset.i18n] ?? n.textContent;
   });
+  renderResources();
   render();
 }
 
@@ -120,6 +121,67 @@ function render() {
   $("county-filter").placeholder = TXT[lang].search;
   $("county-filter").setAttribute("aria-label", TXT[lang].search);
   renderPicked();
+}
+
+function renderResources() {
+  const L = lang;
+  $("res-title").textContent = L === "es" ? "Recursos y ayuda" : "Resources and help";
+  const root = $("res-groups");
+  root.replaceChildren();
+
+  const group = (title) => { const g = el("div", "resgroup"); g.append(el("h3", null, title)); root.append(g); return g; };
+
+  for (const sec of RESOURCES) {
+    const g = group(sec.h[L]);
+    if (sec.intro) g.append(el("p", "muted small", sec.intro[L]));
+    const ul = el("ul", "reslist");
+    for (const it of sec.items) {
+      const li = el("li");
+      if (it.t === "call") {
+        const a = el("a", "btn call", it.num);
+        a.href = "tel:" + it.num.replace(/[^0-9+]/g, "");
+        a.setAttribute("aria-label", `${it.label[L]}: ${it.num}`);
+        li.append(el("b", null, it.label[L]), a);
+      } else if (it.t === "link") {
+        const a = el("a", "btn", L === "es" ? "Abrir" : "Open");
+        a.href = it.url; a.rel = "noopener"; a.target = "_blank";
+        a.setAttribute("aria-label", it.label[L]);
+        li.append(el("b", null, it.label[L]), a);
+      } else {
+        li.append(el("b", null, it.label[L]));
+      }
+      if (it.note) li.append(el("span", "muted small", it.note[L]));
+      ul.append(li);
+    }
+    g.append(ul);
+  }
+
+  const gr = group(RIGHTS.h[L]);
+  gr.classList.add("wide-group");
+  gr.append(el("p", "muted small", RIGHTS.note[L]));
+  const rg = el("div", "rightsgrid");
+  for (const sub of RIGHTS.groups) {
+    const box = el("div", "rightsbox");
+    box.append(el("h4", null, sub.h[L]));
+    const ul = el("ul", "list");
+    sub.pts.forEach((p) => ul.append(el("li", null, p[L])));
+    box.append(ul);
+    rg.append(box);
+  }
+  gr.append(rg);
+  const lk = el("ul", "linklist");
+  for (const l of RIGHTS.links) {
+    const li = el("li"); const a = el("a", null, l.label[L]);
+    a.href = l.url; a.rel = "noopener"; a.target = "_blank";
+    li.append(a); lk.append(li);
+  }
+  gr.append(lk);
+
+  const gp = group(PLAN.h[L]);
+  gp.classList.add("wide-group");
+  const pl = el("ul", "list");
+  PLAN.pts.forEach((p) => pl.append(el("li", null, p[L])));
+  gp.append(pl);
 }
 
 function pickerCounties() { return allCounties || data.counties; }
@@ -208,6 +270,7 @@ async function load() {
 
 $("lang-es").addEventListener("click", () => setLang("es"));
 $("lang-en").addEventListener("click", () => setLang("en"));
+renderResources(); // does not depend on data.json, so help stays visible if the feed is down
 loadCounties();
 load();
 setInterval(load, 60000);
