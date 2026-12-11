@@ -115,3 +115,17 @@ def test_unlinked_source_carries_no_link(cfg, store, tmp_path):
     rss.collect(src, cfg, store, settings(tmp_path), now=NOW)
     data = publish(cfg, store, tmp_path / "web", now=NOW)
     assert data["signals"] and all("url" not in g for g in data["signals"])
+
+
+def test_purge_leaves_no_deleted_text_on_disk(tmp_path):
+    from datetime import timedelta
+    from tecolote.core.store import Store, Event, utcnow
+    st = Store(tmp_path / "t.db")
+    marker = "ZZQUXMARKERHEADLINE"
+    old = utcnow() - timedelta(hours=100)
+    ev = Event("s", "news", "checkpoint", "13135", old, 0.5, "o1", "k1",
+               url="https://example.com/" + marker, snippet=marker)
+    assert st.add_event(ev, retention_hours=72, now=old)
+    assert st.purge_expired() == 1
+    blob = b"".join(p.read_bytes() for p in tmp_path.glob("t.db*"))
+    assert marker.encode() not in blob

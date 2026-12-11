@@ -16,7 +16,7 @@ collectors (RSS today) → classify (keywords, optional LLM) → geo-resolve to 
 - **Levels:** 0 = nothing; 1 = one class; 2 = two classes; 3 = three or more, or official plus one other.
 - **Echo control:** syndicated copies of the same story (same normalized title) count once.
 - **Geo:** county names need a qualifier ("Gwinnett County", "condado de Hall"). Names shared with other states (Columbus, Athens and similar) need a Georgia cue. Outlet names in titles are stripped before resolving, so a "Telemundo Atlanta" story about Boston does not land in Fulton.
-- **Privacy:** raw events (URLs, snippets) are deleted after 72 hours. Only daily per-county aggregates are kept. The public JSON has no snippets or handles. Signals from sources marked `link: true` in `config/sources.yaml` (public articles and statements) carry a link to the article or statement; raw data feeds never do; social, call and traffic signals never do, and links disappear with the event at 72 hours. The Caddy site block discards access logs.
+- **Privacy:** raw events (URLs, snippets) are deleted after 72 hours. Only daily per-county aggregates are kept. The public JSON has no snippets or handles. Signals from sources marked `link: true` in `config/sources.yaml` (public articles and statements) carry a link to the article or statement; raw data feeds never do; social, call and traffic signals never do, and links disappear with the event at 72 hours. The Caddy site block discards access logs. `web/privacy.js` holds the public privacy policy text; keep it in step with this section.
 
 ## Deployment
 
@@ -118,7 +118,7 @@ Topics are per county: `<NTFY_TOPIC_PREFIX>-<fips>`, e.g. `ga-13135` for Gwinnet
 
 ## Backup and restore
 
-Nightly `sqlite3 .backup` to `/opt/tecolote/data/backups` (14 kept). Set `BACKUP_TARGET` for an off-box rsync copy.
+Nightly `sqlite3 .backup` to `/opt/tecolote/data/backups` (14 kept). Backups are scrubbed of raw events (URLs, headlines) before they are compressed; only aggregates and alerts are kept. Set `BACKUP_TARGET` for an off-box rsync copy.
 
 To restore on a new VPS: run the server steps, `systemctl stop tecolote`, `gunzip` the latest backup to `/opt/tecolote/data/tecolote.db` (owned by `tecolote`), then `systemctl start tecolote`.
 
@@ -137,3 +137,7 @@ To restore on a new VPS: run the server steps, `systemctl stop tecolote`, `gunzi
 - **M4:** corroborators: 511 GA road events, scanner/calls metadata.
 - **M5:** official sources: ICE newsroom and DHS releases.
 - **M6:** outreach to iceout.org about a data partnership (not scraped).
+
+## Scrubbing the server
+
+`sudo /opt/tecolote/deploy/scrub.sh` shreds old backups, empties the SQLite WAL, rewrites the database without free pages and clears the tecolote and caddy journals. Add `--all` to also delete every stored event and alert. Deleted rows are zeroed (`secure_delete`) and the WAL is truncated after each hourly purge. It cannot reach off-box backups (`BACKUP_TARGET`), provider snapshots or SSD wear-leveling; use full-disk encryption for those.

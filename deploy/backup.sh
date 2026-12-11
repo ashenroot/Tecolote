@@ -12,6 +12,8 @@ OUT="$DIR/tecolote-$(date -u +%Y%m%d).db"
 
 mkdir -p "$DIR"
 sqlite3 "$DB" ".backup '$OUT'"
+# Backups keep aggregates and alerts only: raw events (URLs, headlines) never leave the live database.
+sqlite3 "$OUT" "PRAGMA secure_delete=ON; DELETE FROM events; VACUUM;"
 gzip -f "$OUT"
 ls -1t "$DIR"/tecolote-*.db.gz | tail -n +15 | xargs -r rm --
 

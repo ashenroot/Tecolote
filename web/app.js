@@ -20,6 +20,7 @@ const EN = {
   r1: "Do not open the door without a warrant signed by a judge", r2: "You have the right to remain silent",
   r3: "Do not sign anything without talking to a lawyer", hotline: "Rapid response line",
   f1: "Sources: public news and official statements. More sources coming.",
+  priv_link: "Privacy", sec_link2: "Safety",
   f2: "We collect no personal data. We show no photos or identities of agents. Detailed data is deleted after 72 hours.",
 };
 const LEVEL = {

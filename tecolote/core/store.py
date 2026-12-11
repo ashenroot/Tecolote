@@ -95,6 +95,7 @@ class Store:
         self.db = sqlite3.connect(str(path))
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
+        self.db.execute("PRAGMA secure_delete=ON")   # zero deleted rows instead of leaving them in free pages
         self.db.executescript(SCHEMA)
 
     # --- events ---------------------------------------------------------
@@ -124,6 +125,8 @@ class Store:
     def purge_expired(self, now: datetime | None = None) -> int:
         cur = self.db.execute("DELETE FROM events WHERE expires_at < ?", (iso(now or utcnow()),))
         self.db.commit()
+        # Fold the WAL into the main file and truncate it so old row versions do not linger there.
+        self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         return cur.rowcount
 
     # --- aggregates -----------------------------------------------------
