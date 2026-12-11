@@ -16,7 +16,7 @@ const EN = {
   note287: "* 287(g): this county's police or sheriff has an agreement to help ICE with immigration matters, in the jail and, in some cases, on the street.",
   alerts_h: "Get alerts for your counties", alerts_p: "No account, no name, no phone number. Check the counties you care about and subscribe to each in the free ntfy app.",
   metro_group: "Metro Atlanta", all_metro: "All of metro Atlanta", other_h: "Other Georgia counties",
-  res_link: "Help", rights_h: "Know your rights", rights_p: "What to say if ICE comes to your door →",
+  res_link: "Help", sec_link: "Safety", rights_h: "Know your rights", rights_p: "What to say if ICE comes to your door →",
   r1: "Do not open the door without a warrant signed by a judge", r2: "You have the right to remain silent",
   r3: "Do not sign anything without talking to a lawyer", hotline: "Rapid response line",
   f1: "Sources: public news and official statements. More sources coming.",
@@ -53,6 +53,7 @@ const TXT = {
 const ES = {};
 document.querySelectorAll("[data-i18n]").forEach((el) => { ES[el.dataset.i18n] = el.textContent; });
 let lang = "es";
+try { if (localStorage.getItem("tecolote.lang") === "en") lang = "en"; } catch (e) { /* storage unavailable */ }
 let data = null;
 let allCounties = null; // from counties.json: every Georgia county, for the alert picker
 
@@ -77,6 +78,7 @@ function fmtTime(iso) {
 
 function setLang(l) {
   lang = l;
+  try { localStorage.setItem("tecolote.lang", l); } catch (e) { /* ignore */ }
   document.documentElement.lang = l;
   $("lang-es").setAttribute("aria-pressed", String(l === "es"));
   $("lang-en").setAttribute("aria-pressed", String(l === "en"));
@@ -124,73 +126,12 @@ function render() {
   renderPicked();
 }
 
-let openHelp = "rights";
+const helpState = { open: "rights" };
 
 function renderResources() {
-  const L = lang;
-  $("res-title").textContent = L === "es" ? "Ayuda y recursos" : "Help and resources";
-  $("res-sub").textContent = L === "es" ? "Toque un tema para abrirlo." : "Tap a topic to open it.";
-  const root = $("res-groups");
-  root.replaceChildren();
-
-  for (const sec of HELP) {
-    const d = document.createElement("details");
-    d.className = "helpbox";
-    d.name = "help";
-    d.open = sec.id === openHelp;
-    d.addEventListener("toggle", () => { if (d.open) openHelp = sec.id; else if (openHelp === sec.id) openHelp = null; });
-    d.append(el("summary", null, sec.h[L]));
-    const body = el("div", "helpbody");
-
-    for (const b of sec.blocks) {
-      if (b.k === "p") {
-        body.append(el("p", b.small ? "muted small" : "helpp", b[L]));
-      } else if (b.k === "say") {
-        body.append(el("h4", null, b.title[L]));
-        for (const it of b.items) {
-          const q = el("div", "say");
-          q.append(el("b", null, it[L]), el("span", null, it.hint[L]));
-          body.append(q);
-        }
-      } else if (b.k === "list") {
-        if (b.title) body.append(el("h4", null, b.title[L]));
-        const ul = el("ul", "list helplist");
-        b.pts.forEach((p) => ul.append(el("li", null, p[L])));
-        body.append(ul);
-      } else if (b.k === "calls") {
-        const ul = el("ul", "reslist");
-        for (const it of b.items) {
-          const li = el("li");
-          li.append(el("b", null, it.label[L]));
-          if (it.note) li.append(el("span", "note", it.note[L]));
-          if (it.t === "call") {
-            const a = el("a", "btn call", (L === "es" ? "Llamar · " : "Call · ") + it.num);
-            a.href = "tel:" + it.num.replace(/[^0-9+]/g, "");
-            a.setAttribute("aria-label", `${L === "es" ? "Llamar" : "Call"} ${it.label[L]}: ${it.num}`);
-            li.append(a);
-          } else {
-            const a = el("a", "btn", L === "es" ? "Abrir sitio web" : "Open website");
-            a.href = it.url; a.rel = "noopener"; a.target = "_blank";
-            a.setAttribute("aria-label", it.label[L]);
-            li.append(a);
-          }
-          ul.append(li);
-        }
-        body.append(ul);
-      } else if (b.k === "links") {
-        body.append(el("h4", null, L === "es" ? "Para leer más" : "Read more"));
-        const lk = el("ul", "linklist");
-        for (const l of b.items) {
-          const li = el("li"); const a = el("a", null, l.label[L]);
-          a.href = l.url; a.rel = "noopener"; a.target = "_blank";
-          li.append(a); lk.append(li);
-        }
-        body.append(lk);
-      }
-    }
-    d.append(body);
-    root.append(d);
-  }
+  $("res-title").textContent = lang === "es" ? "Ayuda y recursos" : "Help and resources";
+  $("res-sub").textContent = lang === "es" ? "Toque un tema para abrirlo." : "Tap a topic to open it.";
+  renderHelp($("res-groups"), HELP, lang, helpState);
 }
 
 function pickerCounties() { return allCounties || data.counties; }
@@ -279,6 +220,7 @@ async function load() {
 
 $("lang-es").addEventListener("click", () => setLang("es"));
 $("lang-en").addEventListener("click", () => setLang("en"));
+if (lang === "en") setLang("en"); else setLang("es"); // sets button state, translates, and renders help
 renderResources(); // does not depend on data.json, so help stays visible if the feed is down
 loadCounties();
 load();

@@ -11,7 +11,7 @@ OUT="$(cd "$(dirname "$0")/.." && pwd)/dist"
 ORIGIN="$(printf '%s' "$DATA_URL" | sed -E 's#^(https?://[^/]+).*#\1#')"
 
 rm -rf "$OUT"; mkdir -p "$OUT"
-cp "$SRC"/index.html "$SRC"/styles.css "$SRC"/app.js "$SRC"/resources.js "$SRC"/counties.json "$OUT"/
+cp "$SRC"/index.html "$SRC"/styles.css "$SRC"/app.js "$SRC"/resources.js "$SRC"/help.js "$SRC"/security.js "$SRC"/seguridad.html "$SRC"/seguridad.js "$SRC"/counties.json "$OUT"/
 printf 'window.TECOLOTE_DATA_URL = "%s";\n' "$DATA_URL" > "$OUT/config.js"
 cat > "$OUT/_headers" <<HDR
 /*
