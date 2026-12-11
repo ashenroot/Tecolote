@@ -10,7 +10,7 @@
 # Environment: HARDEN_ALLOW="943/tcp 1194/udp"   extra ports to open (listening ports are kept anyway)
 #              HARDEN_IGNOREIP="203.0.113.7"     addresses fail2ban never bans (put your own here)
 #              HARDEN_SWAPOFF=1                  disable swap (stops memory paging to disk)
-#              HARDEN_SKIP="firewall ssh"        skip sections: firewall ssh fail2ban updates sysctl swap
+#              HARDEN_SKIP="firewall ssh"        skip sections: firewall ssh fail2ban updates sysctl logs swap
 set -uo pipefail
 APPLY=0; YES=0
 for a in "$@"; do
@@ -67,7 +67,7 @@ U0=$(awk -F: '($3==0 && $1!="root"){print $1}' /etc/passwd)
 if lsblk -rno TYPE 2>/dev/null | grep -q crypt; then ok "disk encryption (dm-crypt) present"
 else todo "no full-disk encryption: a seized disk is readable. Needs an encrypted volume or a reinstall; a script cannot add it"; fi
 [[ -f /var/run/reboot-required ]] && todo "reboot pending (kernel or libc update)"
-ls /var/log/auth.log /var/log/syslog >/dev/null 2>&1 && note "rsyslog keeps /var/log/auth.log and syslog on disk (ssh logins, system messages). Not visitor data; remove rsyslog if you want them gone"
+ls /var/log/auth.log /var/log/syslog >/dev/null 2>&1 && note "auth.log and syslog are on disk with ssh and sudo history and source IPs (the 'logs' section erases them hourly)"
 command -v docker >/dev/null && note "docker present: published container ports bypass host firewalls; check 'docker ps'"
 ss -H -tln 2>/dev/null | awk '$4 ~ /:2019$/ && $4 !~ /^127\./ && $4 !~ /^\[::1\]/' | grep -q . && todo "Caddy admin API (2019) is reachable from outside"
 SECUP=$(apt-get -s upgrade 2>/dev/null | grep -c '^Inst .*-security' || true)
@@ -246,6 +246,48 @@ EOF
 Storage=none
 ProcessSizeMax=0
 EOF
+fi
+
+# --- login records and shell history ---------------------------------------
+if ! skip logs; then
+  hdr "login records and shell history (erased hourly)"
+  if systemctl is-enabled rsyslog >/dev/null 2>&1; then
+    run systemctl disable --now rsyslog >/dev/null 2>&1
+    chg "disable rsyslog (stops auth.log, syslog, kern.log; the in-RAM journal still has them for an hour)"
+  fi
+  put /etc/harden/scrub-logs.sh 700 <<'SCRUB'
+#!/bin/sh
+# Erase on-disk login records and shell history. Run hourly by harden-scrub.timer.
+for f in /var/log/auth.log /var/log/syslog /var/log/kern.log /var/log/wtmp /var/log/btmp /var/log/lastlog /var/log/faillog; do
+  [ -f "$f" ] && : > "$f"
+done
+find /var/log -maxdepth 1 -type f \( -name 'auth.log.*' -o -name 'syslog.*' -o -name 'kern.log.*' -o -name 'wtmp.*' -o -name 'btmp.*' \) -exec shred -u {} + 2>/dev/null
+for h in /root/.bash_history /home/*/.bash_history /root/.lesshst /home/*/.lesshst /root/.viminfo /home/*/.viminfo; do
+  [ -f "$h" ] && : > "$h"
+done
+exit 0
+SCRUB
+  put /etc/profile.d/99-nohistory.sh 644 <<'HIST' || true
+unset HISTFILE
+HIST
+  put /etc/systemd/system/harden-scrub.service 644 <<'UNIT2' && run systemctl daemon-reload
+[Unit]
+Description=Erase login records and shell history (deploy/harden.sh)
+[Service]
+Type=oneshot
+ExecStart=/etc/harden/scrub-logs.sh
+UNIT2
+  put /etc/systemd/system/harden-scrub.timer 644 <<'TIMER' || true
+[Unit]
+Description=Hourly erase of login records
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=1h
+[Install]
+WantedBy=timers.target
+TIMER
+  if (( APPLY )); then systemctl enable --now harden-scrub.timer >/dev/null 2>&1; /etc/harden/scrub-logs.sh; chg "scrub run once now"; fi
+  note "this session's own login stays visible in 'who' and the journal until you log out and the hour passes"
 fi
 
 # --- swap ----------------------------------------------------------------
