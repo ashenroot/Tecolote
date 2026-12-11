@@ -1,125 +1,130 @@
 "use strict";
-// Resource directory. Every number below was checked against the organization's own
-// page or a government page (source noted in the comment). Re-check before editing.
-// call: tel link · link: web link · text: plain line.
-const RESOURCES = [
+// Help directory. Every phone number was checked against the organization's own page or a
+// government page (source in the comments). Re-check before editing.
+// Block kinds: say (phrases to say) · list (bullets) · calls (phone/web rows) · p (paragraph) · links.
+// Keep sentences short and words simple: readers may have little schooling and are often on a phone.
+const HELP = [
+  {
+    id: "rights",
+    h: { es: "ICE llega a mi puerta o me detienen", en: "ICE is at my door or I'm stopped" },
+    blocks: [
+      { k: "p", es: "Estos derechos son para todas las personas, tengan o no papeles.", en: "These rights are for everyone, with or without papers." },
+      { k: "say", title: { es: "Frases que lo protegen", en: "Phrases that protect you" }, items: [
+        { es: "«No abro la puerta.»", en: "“I will not open the door.”",
+          hint: { es: "Pida que pasen la orden por debajo de la puerta.", en: "Ask them to slide the warrant under the door." } },
+        { es: "«Me quedo callado. Quiero un abogado.»", en: "“I am staying silent. I want a lawyer.”",
+          hint: { es: "No tiene que decir dónde nació ni si tiene papeles.", en: "You do not have to say where you were born or if you have papers." } },
+        { es: "«No voy a firmar nada.»", en: "“I will not sign anything.”",
+          hint: { es: "Firme solo después de hablar con un abogado.", en: "Sign only after talking to a lawyer." } },
+        { es: "«¿Soy libre de irme?»", en: "“Am I free to leave?”",
+          hint: { es: "Si le dicen que sí, váyase con calma.", en: "If they say yes, walk away calmly." } },
+      ] },
+      { k: "list", title: { es: "En su casa", en: "At home" }, pts: [
+        { es: "Una orden de un juez permite entrar. La orden de ICE no la firma un juez y no permite entrar.", en: "A warrant from a judge lets them in. An ICE warrant is not signed by a judge and does not let them in." },
+        { es: "Sin orden de un juez, diga: «No doy permiso para entrar».", en: "With no judge's warrant, say: “I do not give permission to enter.”" },
+      ] },
+      { k: "list", title: { es: "En la calle, en el trabajo o donde espera trabajo", en: "On the street, at work or where you wait for work" }, pts: [
+        { es: "Mantenga la calma. No corra y no se resista.", en: "Stay calm. Do not run and do not resist." },
+        { es: "No mienta. No muestre papeles falsos ni dé un nombre falso.", en: "Do not lie. Do not show false papers or give a false name." },
+        { es: "En un carro o en la calle, tiene derecho a guardar silencio.", en: "In a car or on the street, you have the right to stay silent." },
+      ] },
+      { k: "list", title: { es: "Si lo detienen", en: "If you are detained" }, pts: [
+        { es: "Pida hablar con un abogado y llamar a su familia.", en: "Ask to talk to a lawyer and to call your family." },
+        { es: "Memorice el teléfono de alguien de confianza y el de un abogado.", en: "Memorize the number of someone you trust and of a lawyer." },
+      ] },
+      { k: "links", items: [
+        { url: "https://www.ilrc.org/community-resources/know-your-rights-faq", label: { es: "Más sobre sus derechos (ILRC, en inglés)", en: "More about your rights (ILRC)" } }, // ilrc.org
+        { url: "https://www.aclunc.org/our-work/know-your-rights/know-your-rights-if-ice-confronts-you", label: { es: "Si ICE se le acerca (ACLU, también en español)", en: "If ICE confronts you (ACLU, also in Spanish)" } }, // aclunc.org
+        { url: "https://glahr.org/", label: { es: "Materiales de GLAHR y plan para su familia", en: "GLAHR materials and family plan" } }, // glahr.org
+      ] },
+      { k: "p", small: true, es: "Esta es información general, no consejo legal.", en: "This is general information, not legal advice." },
+    ],
+  },
   {
     id: "detained",
-    h: { es: "Si alguien fue detenido", en: "If someone was detained" },
-    intro: {
-      es: "Tenga a la mano el nombre completo, la fecha de nacimiento, el país de nacimiento y el número A (si lo conoce).",
-      en: "Have the full name, date of birth, country of birth and A-number (if known) ready.",
-    },
-    items: [
-      { t: "link", url: "https://locator.ice.gov/odls/#/index",
-        label: { es: "Buscar a la persona en el localizador de ICE", en: "Find the person in the ICE detainee locator" },
-        note: { es: "Necesita nombre, apellido y país de nacimiento. Puede tardar en aparecer.", en: "Needs first name, last name and country of birth. It can take time to show up." } }, // ice.gov/contact
-      { t: "call", num: "1-888-351-4024",
-        label: { es: "Línea de información de detención de ICE", en: "ICE Detention Reporting and Information Line" },
-        note: { es: "Lunes a viernes, 8 am a 8 pm (hora del este). Atienden en español.", en: "Monday to Friday, 8 am to 8 pm Eastern. Spanish available." } }, // ice.gov/contact
-      { t: "call", num: "1-800-898-7180",
-        label: { es: "Fecha de la próxima audiencia en la corte de inmigración", en: "Next immigration court hearing date" },
-        note: { es: "Las 24 horas, en español e inglés. Necesita el número A.", en: "24 hours, English and Spanish. Needs the A-number." } }, // justice.gov/eoir
-      { t: "text",
-        label: { es: "Centros de detención en Georgia", en: "Detention centers in Georgia" },
-        note: { es: "Stewart (Lumpkin), Irwin (Ocilla) y Folkston. Si usted no tiene estatus migratorio, no visite un centro en persona; use el teléfono o la videollamada.", en: "Stewart (Lumpkin), Irwin (Ocilla) and Folkston. If you do not have immigration status, do not visit a center in person; use phone or video calls." } }, // rescue.org
+    h: { es: "Detuvieron a alguien de mi familia", en: "Someone in my family was detained" },
+    blocks: [
+      { k: "p", es: "Tenga a la mano: nombre completo, fecha de nacimiento, país de nacimiento y el número A. El número A está en sus papeles de inmigración y empieza con la letra A.", en: "Have ready: full name, date of birth, country of birth and the A-number. The A-number is on their immigration papers and starts with the letter A." },
+      { k: "calls", items: [
+        { t: "link", url: "https://locator.ice.gov/odls/#/index",
+          label: { es: "Buscar a la persona en el sitio de ICE", en: "Look for the person on the ICE website" },
+          note: { es: "Pide nombre, apellido y país de nacimiento. Puede tardar en aparecer.", en: "Asks for first name, last name and country of birth. It can take time to show up." } }, // ice.gov/contact
+        { t: "call", num: "1-888-351-4024",
+          label: { es: "Línea de ICE para familiares", en: "ICE line for families" },
+          note: { es: "Lunes a viernes, 8 am a 8 pm. Hablan español.", en: "Monday to Friday, 8 am to 8 pm. Spanish spoken." } }, // ice.gov/contact
+        { t: "call", num: "1-800-898-7180",
+          label: { es: "Fecha de la próxima audiencia", en: "Date of the next court hearing" },
+          note: { es: "Todos los días, a cualquier hora. Pide el número A.", en: "Every day, any hour. Asks for the A-number." } }, // justice.gov/eoir
+      ] },
+      { k: "p", es: "Los centros de detención en Georgia están en Lumpkin (Stewart), Ocilla (Irwin) y Folkston. Si usted no tiene papeles, no vaya en persona. Use el teléfono o la videollamada.", en: "The detention centers in Georgia are in Lumpkin (Stewart), Ocilla (Irwin) and Folkston. If you do not have papers, do not go in person. Use the phone or video calls." }, // rescue.org
     ],
   },
   {
     id: "legal",
-    h: { es: "Ayuda legal gratuita o de bajo costo", en: "Free or low-cost legal help" },
-    intro: {
-      es: "Solo un abogado o un representante acreditado por el Departamento de Justicia puede darle asesoría migratoria. Desconfíe de los «notarios».",
-      en: "Only a lawyer or a Department of Justice accredited representative can give immigration legal advice. Be wary of “notarios.”",
-    },
-    items: [
-      { t: "call", num: "404-471-1889",
-        label: { es: "Latin American Association (Atlanta)", en: "Latin American Association (Atlanta)" },
-        note: { es: "Servicios migratorios de bajo costo. Español e inglés.", en: "Low-cost immigration services. Spanish and English." } }, // immigrationadvocates.org, justice.gov/eoir
-      { t: "call", num: "678-335-6040",
-        label: { es: "Georgia Asylum and Immigration Network (GAIN)", en: "Georgia Asylum and Immigration Network (GAIN)" },
-        note: { es: "Gratis para víctimas de delitos y persecución.", en: "Free for victims of crime and persecution." } }, // georgiacourts.gov
-      { t: "call", num: "404-334-9170",
-        label: { es: "Kids in Need of Defense (KIND), Atlanta", en: "Kids in Need of Defense (KIND), Atlanta" },
-        note: { es: "Para menores sin compañía de un adulto. Con cita.", en: "For children without a parent or guardian. By appointment." } }, // justice.gov/eoir
-      { t: "link", url: "https://advancingjustice-atlanta.org/legal-services",
-        label: { es: "Asian Americans Advancing Justice–Atlanta", en: "Asian Americans Advancing Justice–Atlanta" },
-        note: { es: "Representación ante la corte de inmigración y USCIS.", en: "Representation before immigration court and USCIS." } },
-      { t: "link", url: "https://www.immigrationlawhelp.org/search?state=GA",
-        label: { es: "Directorio nacional de ayuda legal (Georgia)", en: "National legal help directory (Georgia)" },
-        note: { es: "Busque organizaciones por ciudad e idioma.", en: "Search organizations by city and language." } },
+    h: { es: "Necesito un abogado", en: "I need a lawyer" },
+    blocks: [
+      { k: "p", es: "Solo un abogado le puede dar consejo legal de inmigración. No pague a un «notario» ni a nadie que prometa arreglar sus papeles rápido.", en: "Only a lawyer can give you legal advice about immigration. Do not pay a “notario” or anyone who promises to fix your papers fast." },
+      { k: "calls", items: [
+        { t: "call", num: "404-471-1889",
+          label: { es: "Latin American Association", en: "Latin American Association" },
+          note: { es: "Ayuda de inmigración a bajo costo. Hablan español.", en: "Low-cost immigration help. Spanish spoken." } }, // immigrationadvocates.org, justice.gov/eoir
+        { t: "call", num: "678-335-6040",
+          label: { es: "GAIN (Georgia Asylum and Immigration Network)", en: "GAIN (Georgia Asylum and Immigration Network)" },
+          note: { es: "Gratis para víctimas de un delito o de persecución.", en: "Free for victims of a crime or persecution." } }, // georgiacourts.gov
+        { t: "call", num: "404-334-9170",
+          label: { es: "KIND: niños sin padres o tutor", en: "KIND: children without a parent or guardian" },
+          note: { es: "Con cita.", en: "By appointment." } }, // justice.gov/eoir
+        { t: "link", url: "https://advancingjustice-atlanta.org/legal-services",
+          label: { es: "Asian Americans Advancing Justice–Atlanta", en: "Asian Americans Advancing Justice–Atlanta" } },
+        { t: "link", url: "https://www.immigrationlawhelp.org/search?state=GA",
+          label: { es: "Lista de ayuda legal en Georgia", en: "List of legal help in Georgia" },
+          note: { es: "Busque por ciudad e idioma.", en: "Search by city and language." } },
+      ] },
     ],
   },
   {
-    id: "rapid",
-    h: { es: "Línea comunitaria y consulado", en: "Community line and consulate" },
-    items: [
-      { t: "call", num: "770-457-5232",
-        label: { es: "GLAHR: línea de ayuda (Georgia Latino Alliance for Human Rights)", en: "GLAHR hotline (Georgia Latino Alliance for Human Rights)" },
-        note: { es: "Orientación y referidos si usted o su familia son maltratados o detenidos. Lunes a viernes, 9 am a 5 pm.", en: "Guidance and referrals if you or your family are mistreated or detained. Monday to Friday, 9 am to 5 pm." } }, // glahr.org
-      { t: "call", num: "404-736-4141",
-        label: { es: "Consulado de México en Atlanta: protección consular", en: "Mexican Consulate in Atlanta: consular protection" },
-        note: { es: "Emergencias migratorias o penales, localización de personas y custodia. Información general: 404-266-2233.", en: "Immigration or criminal emergencies, locating people and custody. General information: 404-266-2233." } }, // consulmex.sre.gob.mx/atlanta
-      { t: "text",
-        label: { es: "Otros países", en: "Other countries" },
-        note: { es: "Los consulados de otros países también ayudan a sus ciudadanos detenidos. Llame al consulado de su país y pida «protección consular».", en: "Other countries' consulates also help their detained citizens. Call your country's consulate and ask for “consular protection.”" } },
+    id: "community",
+    h: { es: "Ayuda de la comunidad y del consulado", en: "Community and consulate help" },
+    blocks: [
+      { k: "calls", items: [
+        { t: "call", num: "770-457-5232",
+          label: { es: "GLAHR: línea de ayuda", en: "GLAHR help line" },
+          note: { es: "Orientación si usted o su familia sufren abuso o detención. Lunes a viernes, 9 am a 5 pm.", en: "Guidance if you or your family face abuse or detention. Monday to Friday, 9 am to 5 pm." } }, // glahr.org
+        { t: "call", num: "404-736-4141",
+          label: { es: "Consulado de México en Atlanta", en: "Mexican Consulate in Atlanta" },
+          note: { es: "Línea de protección: detenciones, personas desaparecidas, custodia de niños. Otras preguntas: 404-266-2233.", en: "Protection line: detentions, missing people, child custody. Other questions: 404-266-2233." } }, // consulmex.sre.gob.mx/atlanta
+      ] },
+      { k: "p", es: "Si es de otro país, llame al consulado de su país y pida «protección consular».", en: "If you are from another country, call your country's consulate and ask for “consular protection.”" },
+    ],
+  },
+  {
+    id: "plan",
+    h: { es: "Preparar a mi familia", en: "Get my family ready" },
+    blocks: [
+      { k: "list", pts: [
+        { es: "Guarde en el teléfono de cada adulto el número de un abogado, de una persona de confianza y del consulado.", en: "Save in every adult's phone the number of a lawyer, a trusted person and the consulate." },
+        { es: "Ponga en un lugar seguro los pasaportes, las actas de nacimiento de sus hijos, el número A y los papeles de la corte. Avise a su persona de confianza dónde están.", en: "Put passports, your children's birth certificates, the A-number and court papers in a safe place. Tell your trusted person where they are." },
+        { es: "Decida quién cuidaría a sus hijos si usted no puede. Avise a la escuela. Pregunte a un abogado cómo darle permiso legal a esa persona.", en: "Decide who would take care of your children if you cannot. Tell the school. Ask a lawyer how to give that person legal permission." },
+        { es: "Anote las cuentas, la renta y los contactos del trabajo que alguien tendría que atender.", en: "Write down the bills, rent and work contacts someone would have to handle." },
+        { es: "Si tiene audiencia o cita con ICE, no falte sin hablar antes con un abogado. Avise a la corte si cambia de domicilio.", en: "If you have a court hearing or an ICE appointment, do not miss it without talking to a lawyer first. Tell the court if you move." },
+      ] },
     ],
   },
   {
     id: "other",
     h: { es: "Otras emergencias", en: "Other emergencies" },
-    items: [
-      { t: "call", num: "911",
-        label: { es: "Emergencia médica, incendio o peligro inmediato", en: "Medical emergency, fire or immediate danger" },
-        note: { es: "Puede llamar sin importar su estatus migratorio.", en: "You can call regardless of immigration status." } },
-      { t: "call", num: "866-363-4842",
-        label: { es: "Georgia: línea contra la trata de personas", en: "Georgia human trafficking hotline" },
-        note: { es: "Las 24 horas, anónima y confidencial.", en: "24 hours, anonymous and confidential." } }, // sos.ga.gov
-      { t: "call", num: "1-800-323-8603",
-        label: { es: "Denunciar abuso por parte de agentes o en detención (Inspector General de DHS)", en: "Report abuse by agents or in detention (DHS Inspector General)" },
-        note: { es: "Para abuso en un centro de detención también sirve la línea de ICE: 1-888-351-4024.", en: "For abuse in a detention center the ICE line also works: 1-888-351-4024." } }, // ice.gov/contact
+    blocks: [
+      { k: "calls", items: [
+        { t: "call", num: "911",
+          label: { es: "Peligro, incendio o emergencia médica", en: "Danger, fire or medical emergency" },
+          note: { es: "Puede llamar aunque no tenga papeles.", en: "You can call even without papers." } },
+        { t: "call", num: "866-363-4842",
+          label: { es: "Trata de personas (Georgia)", en: "Human trafficking (Georgia)" },
+          note: { es: "Todos los días, a cualquier hora. Es privada.", en: "Every day, any hour. It is private." } }, // sos.ga.gov
+        { t: "call", num: "1-800-323-8603",
+          label: { es: "Denunciar abuso de agentes o en un centro de detención", en: "Report abuse by agents or in a detention center" },
+          note: { es: "Inspector General de Seguridad Nacional.", en: "Homeland Security Inspector General." } }, // ice.gov/contact
+      ] },
     ],
   },
 ];
-
-const RIGHTS = {
-  h: { es: "Conozca sus derechos", en: "Know your rights" },
-  note: {
-    es: "Estos derechos aplican sin importar su estatus migratorio. Esto es información general, no asesoría legal.",
-    en: "These rights apply regardless of immigration status. This is general information, not legal advice.",
-  },
-  groups: [
-    { h: { es: "En su casa", en: "At your home" }, pts: [
-      { es: "No abra la puerta. Pregunte quién es y hable a través de la puerta.", en: "Do not open the door. Ask who it is and talk through the door." },
-      { es: "Pida que pasen la orden por debajo de la puerta o la muestren en una ventana.", en: "Ask them to slide the warrant under the door or hold it up to a window." },
-      { es: "Una orden judicial la firma un juez o magistrado y permite entrar. Una orden administrativa («orden de ICE») la firma un oficial de ICE o DHS y no permite entrar sin su permiso.", en: "A judicial warrant is signed by a judge or magistrate and allows entry. An administrative warrant (“ICE warrant”) is signed by an ICE or DHS officer and does not allow entry without your consent." },
-      { es: "Si no hay orden judicial, diga claramente: «No doy permiso para entrar».", en: "If there is no judicial warrant, say clearly: “I do not consent to your entry.”" },
-    ] },
-    { h: { es: "En la calle o en el auto", en: "On the street or in a car" }, pts: [
-      { es: "Tiene derecho a guardar silencio. No tiene que decir dónde nació ni cuál es su estatus.", en: "You have the right to remain silent. You do not have to say where you were born or your status." },
-      { es: "Pregunte con calma: «¿Soy libre de irme?». Si le dicen que sí, váyase con calma.", en: "Ask calmly: “Am I free to leave?” If they say yes, leave calmly." },
-      { es: "No corra, no se resista y no mienta. No muestre documentos falsos ni dé un nombre falso.", en: "Do not run, resist or lie. Do not show false documents or give a false name." },
-    ] },
-    { h: { es: "Si lo detienen", en: "If you are detained" }, pts: [
-      { es: "No firme nada sin hablar con un abogado.", en: "Do not sign anything before talking to a lawyer." },
-      { es: "Diga que quiere hablar con un abogado y que desea llamar a su familia.", en: "Say you want to speak with a lawyer and call your family." },
-      { es: "Memorice el teléfono de una persona de confianza y el de un abogado.", en: "Memorize the phone number of a trusted person and of a lawyer." },
-    ] },
-  ],
-  links: [
-    { url: "https://www.ilrc.org/community-resources/know-your-rights-faq", label: { es: "Preguntas frecuentes sobre sus derechos (ILRC, en inglés)", en: "Know your rights FAQ (ILRC)" } },
-    { url: "https://www.aclunc.org/our-work/know-your-rights/know-your-rights-if-ice-confronts-you", label: { es: "Si ICE se le acerca (ACLU; también en español)", en: "If ICE confronts you (ACLU; also in Spanish)" } },
-    { url: "https://glahr.org/", label: { es: "GLAHR: materiales «Conozca sus derechos» y plan de preparación familiar", en: "GLAHR: Know Your Rights materials and family preparedness plan" } },
-  ],
-};
-
-const PLAN = {
-  h: { es: "Prepare a su familia", en: "Prepare your family" },
-  pts: [
-    { es: "Escriba y guarde en el teléfono de cada adulto: un abogado, una persona de confianza y el consulado de su país.", en: "Write down and save in every adult's phone: a lawyer, a trusted person and your country's consulate." },
-    { es: "Guarde en un lugar seguro y conocido por su persona de confianza: pasaportes, actas de nacimiento de los niños, el número A, citas y papeles de la corte.", en: "Keep in a safe place your trusted person knows about: passports, children's birth certificates, A-number, court dates and papers." },
-    { es: "Decida quién cuidaría a sus hijos si usted no puede, y avise a la escuela. Pregunte a un abogado por una autorización legal para esa persona.", en: "Decide who would care for your children if you cannot, and tell the school. Ask a lawyer about a legal authorization for that person." },
-    { es: "Anote cuentas, pagos de renta y contactos de trabajo que alguien tendría que atender.", en: "List accounts, rent payments and work contacts that someone would have to handle." },
-    { es: "Si tiene audiencia o cita con ICE, no falte sin hablar antes con un abogado. Avise a la corte si cambia de domicilio.", en: "If you have a court hearing or ICE check-in, do not miss it without talking to a lawyer first. Tell the court if you move." },
-  ],
-};
