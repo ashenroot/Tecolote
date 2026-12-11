@@ -12,7 +12,8 @@ const EN = {
   by_county: "Level by county", county_note: "Last 72 hours · county level, never addresses",
   legend: "Low: normal activity · Moderate: one signal · Elevated: signals agree · High: confirmed by several sources",
   signals: "Recent signals", risk_h: "Highest-risk times", risk1: "Early morning at home, 5–8 am",
-  risk2: "ICE check-in appointments", risk3: "Immigration court hearings", risk4: "Traffic stops in 287(g) counties",
+  risk2: "ICE check-in appointments", risk3: "Immigration court hearings", risk4: "Traffic stops in counties where local police work with ICE (287(g)*)",
+  note287: "* 287(g): this county's police or sheriff has an agreement to help ICE with immigration matters, in the jail and, in some cases, on the street.",
   alerts_h: "Get alerts for your counties", alerts_p: "No account, no name, no phone number. Check the counties you care about and subscribe to each in the free ntfy app.",
   metro_group: "Metro Atlanta", all_metro: "All of metro Atlanta", other_h: "Other Georgia counties",
   res_link: "Help", rights_h: "Know your rights", rights_p: "What to say if ICE comes to your door →",
@@ -102,7 +103,7 @@ function render() {
     .sort((a, b) => b.level_n - a.level_n || a.name.localeCompare(b.name));
   for (const c of shown) {
     const t = el("div", `tile lvl-${c.level_n}${selected.has(c.fips) ? " mine" : ""}`);
-    t.append(el("b", null, c.name), el("span", null, LEVEL[lang][c.level] + (c.is_287g ? " · 287(g)" : "")));
+    t.append(el("b", null, c.name), el("span", null, LEVEL[lang][c.level] + (c.is_287g ? " · 287(g)*" : "")));
     grid.append(t);
   }
 
