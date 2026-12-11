@@ -13,6 +13,7 @@ __DOMAIN__ {
 		X-Frame-Options DENY
 		Permissions-Policy "geolocation=(), camera=(), microphone=()"
 		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'"
+		Cache-Control "no-cache"
 		-Server
 	}
 
