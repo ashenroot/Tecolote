@@ -142,6 +142,10 @@ To restore on a new VPS: run the server steps, `systemctl stop tecolote`, `gunzi
 
 `install.sh` installs `deploy/journald-tecolote.conf`: the systemd journal for the whole host is kept in RAM only and rotated and erased about hourly (set `TECOLOTE_KEEP_LOGS=1` to skip). Caddy access logs are already discarded. Raw events are deleted after 72 hours.
 
+## Hardening the host
+
+`sudo ./deploy/harden.sh` prints an audit and changes nothing. `sudo ./deploy/harden.sh apply` then sets up an input-only nftables firewall (every port listening today stays open, everything else inbound is dropped; it rolls back unless you confirm within 60 seconds), SSH key-only login (only if your sudo user has an authorized key), fail2ban for SSH, automatic security updates, kernel and core-dump settings, and optional swap-off. Other services on the host, including their forwarding and NAT rules, are not touched. It cannot add disk encryption; the audit says so if it is missing. The tecolote service also runs in a locked-down systemd sandbox; check it with `systemd-analyze security tecolote`.
+
 ## Scrubbing the server
 
 `sudo /opt/tecolote/deploy/scrub.sh` shreds old backups, empties the SQLite WAL, rewrites the database without free pages and clears the tecolote and caddy journals. Add `--all` to also delete every stored event and alert. Deleted rows are zeroed (`secure_delete`) and the WAL is truncated after each hourly purge. It cannot reach off-box backups (`BACKUP_TARGET`), provider snapshots or SSD wear-leveling; use full-disk encryption for those.
