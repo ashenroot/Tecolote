@@ -117,6 +117,11 @@ function render() {
     const head = el("div");
     head.append(el("span", `pill t-${s.tier}`, TIER[lang][s.tier]), el("b", null, TYPE[lang][s.type] ?? s.type));
     li.append(head, el("div", "meta", `${s.county} · ${fmtTime(s.observed_at)} · ${CLASS[lang][s.class] ?? s.class}`));
+    if (s.url && /^https?:\/\//.test(s.url)) {
+      const a = el("a", "srclink", `${lang === "es" ? "Ver fuente" : "View source"}: ${s.source || ""} ↗`);
+      a.href = s.url; a.rel = "noopener noreferrer"; a.target = "_blank";
+      li.append(a);
+    }
     list.append(li);
   }
 

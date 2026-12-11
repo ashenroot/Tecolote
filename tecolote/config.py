@@ -28,6 +28,7 @@ class Source:
     enabled: bool = True
     query: str = ""      # gnews only
     lang: str = "en"     # gnews only: en | es
+    name: str = ""       # shown on the page next to the link; defaults to the id
 
     def __post_init__(self) -> None:
         if self.kind == "gnews":

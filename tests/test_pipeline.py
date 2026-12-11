@@ -30,7 +30,9 @@ def test_rss_to_data_json(cfg, store, tmp_path):
     assert data["metro"]["level"] == "moderado"
 
     text = (tmp_path / "web" / "data.json").read_text()
-    assert "example.com" not in text and "Norcross" not in text   # no URLs or snippets leak
+    assert "Norcross" not in text                                 # no headline snippets leak
+    sigs = json.loads(text)["signals"]
+    assert sigs and all(g["url"].startswith("http") and g["source"] == "fixture" for g in sigs)
     assert json.loads(text)["generated_at"] == "2026-11-27T18:00:00Z"
 
 
@@ -93,3 +95,14 @@ def test_429_retries_once(monkeypatch):
     monkeypatch.setattr(rss_mod.time, "sleep", lambda s: None)
     r = rss_mod._get("https://example.com/feed", {})
     assert r.status_code == 200 and len(calls) == 2
+
+
+def test_social_signals_carry_no_link(cfg, store, tmp_path):
+    from tecolote.core.store import Event
+    ev = Event(source="x", source_class="social", event_type="sighting", county_fips="13135",
+               observed_at=NOW, confidence=0.9, origin_id="o", dedupe_key="o:13135",
+               url="https://example.com/@someone/123", snippet="s")
+    store.add_event(ev, 72, NOW)
+    data = publish(cfg, store, tmp_path / "web", now=NOW)
+    assert "url" not in data["signals"][0] and "source" not in data["signals"][0]
+    assert "example.com" not in (tmp_path / "web" / "data.json").read_text()

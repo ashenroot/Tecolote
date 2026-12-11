@@ -30,6 +30,7 @@ sources:
   # article body is lost. `site:` searches reach outlets that have no RSS feed.
   # Combining several site: terms with OR breaks keyword filtering; use one per source.
   - id: gnews-en
+    name: "Google News (inglés)"
     kind: gnews
     lang: en
     query: '("ICE agents" OR "immigration agents" OR "immigration enforcement" OR "immigration arrests" OR deportation OR "Border Patrol") (Georgia OR Atlanta) when:3d'
@@ -37,6 +38,7 @@ sources:
     every_minutes: 15
 
   - id: gnews-es
+    name: "Google News (español)"
     kind: gnews
     lang: es
     query: '(inmigración OR inmigrantes OR ICE OR redada OR "la migra" OR deportación OR retén) Georgia when:3d'
@@ -45,6 +47,7 @@ sources:
 
   # Telemundo Atlanta has no RSS. All of its recent stories; the classifier filters.
   - id: telemundo-atlanta
+    name: "Telemundo Atlanta"
     kind: gnews
     lang: es
     query: 'site:telemundoatlanta.com when:3d'
@@ -54,6 +57,7 @@ sources:
 
   # Univision's site is national; keep the Georgia terms in the query.
   - id: univision-ga
+    name: "Univision Georgia"
     kind: gnews
     lang: es
     query: 'site:univision.com (Atlanta OR Georgia) (ICE OR inmigración OR redada OR detenido OR detenida) when:3d'
@@ -61,6 +65,7 @@ sources:
     every_minutes: 20
 
   - id: ajc
+    name: "Atlanta Journal-Constitution"
     kind: gnews
     lang: en
     query: 'site:ajc.com (ICE OR immigration OR deportation OR immigrants OR undocumented) when:3d'
@@ -69,6 +74,7 @@ sources:
     every_minutes: 20
 
   - id: wabe
+    name: "WABE"
     kind: gnews
     lang: en
     query: 'site:wabe.org (ICE OR immigration OR deportation OR immigrants OR undocumented) when:3d'
@@ -77,6 +83,7 @@ sources:
     every_minutes: 30
 
   - id: mdj
+    name: "Marietta Daily Journal"
     kind: gnews
     lang: en
     query: 'site:mdjonline.com (ICE OR immigration OR deportation OR immigrants) when:3d'
@@ -85,6 +92,7 @@ sources:
     every_minutes: 30
 
   - id: gainesville-times
+    name: "Gainesville Times"
     kind: gnews
     lang: en
     query: 'site:gainesvilletimes.com (ICE OR immigration OR deportation OR immigrants) when:3d'
@@ -97,6 +105,7 @@ sources:
   # Set it only for feeds that are almost entirely Georgia stories; feeds that mix
   # in national wire copy stay false.
   - id: wsbtv
+    name: "WSB-TV"
     kind: rss
     url: "https://www.wsbtv.com/arc/outboundfeeds/rss/?outputType=xml"
     source_class: news
@@ -104,6 +113,7 @@ sources:
     every_minutes: 10
 
   - id: fox5atlanta
+    name: "FOX 5 Atlanta"
     kind: rss
     url: "https://www.fox5atlanta.com/rss/category/local-news"
     source_class: news
@@ -111,12 +121,14 @@ sources:
     every_minutes: 10
 
   - id: atlantanewsfirst
+    name: "Atlanta News First"
     kind: rss
     url: "https://www.atlantanewsfirst.com/arc/outboundfeeds/rss/?outputType=xml"
     source_class: news
     every_minutes: 10          # mixes in national wire stories
 
   - id: cbs-atlanta
+    name: "CBS News Atlanta"
     kind: rss
     url: "https://www.cbsnews.com/atlanta/latest/rss/main"
     source_class: news
@@ -124,6 +136,7 @@ sources:
     every_minutes: 15
 
   - id: wtoc
+    name: "WTOC"
     kind: rss
     url: "https://www.wtoc.com/arc/outboundfeeds/rss/?outputType=xml"
     source_class: news
@@ -131,6 +144,7 @@ sources:
     every_minutes: 15
 
   - id: georgia-recorder
+    name: "Georgia Recorder"
     kind: rss
     url: "https://georgiarecorder.com/feed/"
     source_class: news
@@ -138,12 +152,14 @@ sources:
     every_minutes: 30
 
   - id: gpb
+    name: "GPB"
     kind: rss
     url: "https://www.gpb.org/rss.xml"
     source_class: news
     every_minutes: 30          # mostly NPR national
 
   - id: mundonow
+    name: "MundoNow"
     kind: rss
     url: "https://www.mundonow.com/feed/"
     source_class: news

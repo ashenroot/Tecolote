@@ -87,3 +87,4 @@ details.others summary { min-height:44px; display:flex; align-items:center; curs
 .linklist { margin:12px 0 0; padding-left:20px; }
 .linklist li { margin:10px 0; font-size:17px; }
 .rightslink { font-weight:700; font-size:18px; color:#fff; }
+.srclink { display:inline-flex; align-items:center; min-height:44px; font-weight:700; font-size:15px; }

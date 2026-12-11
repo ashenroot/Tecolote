@@ -1,7 +1,9 @@
 """Write the public data.json and record daily aggregates and alert drafts.
 
-data.json carries no URLs, snippets, handles or addresses: counties, levels,
-event types, source classes and times only.
+data.json carries no snippets, handles or addresses: counties, levels, event types,
+source classes and times. A signal also carries a link to the published article or
+statement it came from, but only for source classes that publish openly (LINKABLE).
+Social, call and traffic signals never carry a link.
 """
 from __future__ import annotations
 
@@ -18,6 +20,9 @@ from ..fusion.levels import LEVELS, CountyState, score
 
 def tier(conf: float) -> str:
     return "alta" if conf >= 0.7 else "media" if conf >= 0.4 else "baja"
+
+
+LINKABLE = {"news", "official", "civic", "consulate"}
 
 
 def build(cfg: Config, store: Store, now: datetime | None = None) -> tuple[dict, dict[str, CountyState]]:
@@ -41,19 +46,24 @@ def build(cfg: Config, store: Store, now: datetime | None = None) -> tuple[dict,
     metro_level = max((states[f].level for f in cfg.metro if f in states), default=0)
     hot = [c["name"] for c in counties if c["metro"] and c["level_n"] == metro_level and metro_level > 0]
 
+    names = {src.id: (src.name or src.id) for src in cfg.sources}
     seen, signals = set(), []
     for r in store.recent_events(now - timedelta(hours=cfg.scoring["window_hours"])):
         key = (r["origin_id"], r["county_fips"])
         if key in seen:
             continue
         seen.add(key)
-        signals.append({
+        sig = {
             "county": cfg.county_short(r["county_fips"]),
             "type": r["event_type"],
             "class": r["source_class"],
             "observed_at": r["observed_at"],
             "tier": tier(r["confidence"] * cfg.classes[r["source_class"]].weight),
-        })
+        }
+        if r["source_class"] in LINKABLE and (r["url"] or "").startswith(("http://", "https://")):
+            sig["url"] = r["url"]
+            sig["source"] = names.get(r["source"], r["source"])
+        signals.append(sig)
         if len(signals) >= cfg.scoring["publish_signals"]:
             break
 
