@@ -138,6 +138,10 @@ To restore on a new VPS: run the server steps, `systemctl stop tecolote`, `gunzi
 - **M5:** official sources: ICE newsroom and DHS releases.
 - **M6:** outreach to iceout.org about a data partnership (not scraped).
 
+## Log retention
+
+`install.sh` installs `deploy/journald-tecolote.conf`: the systemd journal for the whole host is kept in RAM only and rotated and erased about hourly (set `TECOLOTE_KEEP_LOGS=1` to skip). Caddy access logs are already discarded. Raw events are deleted after 72 hours.
+
 ## Scrubbing the server
 
 `sudo /opt/tecolote/deploy/scrub.sh` shreds old backups, empties the SQLite WAL, rewrites the database without free pages and clears the tecolote and caddy journals. Add `--all` to also delete every stored event and alert. Deleted rows are zeroed (`secure_delete`) and the WAL is truncated after each hourly purge. It cannot reach off-box backups (`BACKUP_TARGET`), provider snapshots or SSD wear-leveling; use full-disk encryption for those.

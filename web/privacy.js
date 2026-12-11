@@ -7,6 +7,7 @@ const PRIVACY = [
     { k: "list", pts: [
       { es: "No hay cuentas. No pedimos su nombre, su correo ni su número de teléfono.", en: "No accounts. We never ask for your name, email or phone number." },
       { es: "Este sitio no guarda registros de quién lo visita. No guardamos su dirección IP.", en: "This site keeps no record of who visits. We do not store your IP address." },
+      { es: "Los registros técnicos del servidor viven solo en la memoria y se borran cada hora.", en: "The server's technical logs live in memory only and are erased every hour." },
       { es: "No usamos cookies, ni análisis, ni anuncios, ni nada de otras empresas dentro de la página.", en: "No cookies, no analytics, no ads, and nothing from other companies inside the page." },
       { es: "No mostramos fotos ni identidades de agentes ni de ninguna persona.", en: "We show no photos or identities of agents or of any person." },
     ] },

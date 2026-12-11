@@ -74,6 +74,17 @@ PY
   chown -R "$APP_USER":"$WEB_GROUP" "$WEB_DIR"
 fi
 
+echo "== log retention (RAM only, erased hourly)"
+if [[ ${TECOLOTE_KEEP_LOGS:-} == 1 ]]; then
+  echo "   skipped (TECOLOTE_KEEP_LOGS=1)"
+else
+  install -d -m 755 /etc/systemd/journald.conf.d
+  install -m 644 "$APP_DIR/deploy/journald-tecolote.conf" /etc/systemd/journald.conf.d/tecolote.conf
+  systemctl restart systemd-journald
+  journalctl --rotate >/dev/null 2>&1 || true
+  journalctl --vacuum-time=1s >/dev/null 2>&1 || true   # drop any older logs already on disk
+fi
+
 echo "== systemd (units stay in $APP_DIR/deploy, linked into systemd)"
 for u in tecolote.service tecolote-backup.service tecolote-backup.timer; do
   [[ -e /etc/systemd/system/$u && ! -L /etc/systemd/system/$u ]] && rm -f "/etc/systemd/system/$u"
