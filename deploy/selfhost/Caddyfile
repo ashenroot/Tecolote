@@ -5,6 +5,7 @@ __DOMAIN__ {
 		output discard
 	}
 	root * /opt/tecolote/public
+	encode zstd gzip
 	file_server
 
 	header {
