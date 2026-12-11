@@ -16,7 +16,7 @@ collectors (RSS today) → classify (keywords, optional LLM) → geo-resolve to 
 - **Levels:** 0 = nothing; 1 = one class; 2 = two classes; 3 = three or more, or official plus one other.
 - **Echo control:** syndicated copies of the same story (same normalized title) count once.
 - **Geo:** county names need a qualifier ("Gwinnett County", "condado de Hall"). Names shared with other states (Columbus, Athens and similar) need a Georgia cue. Outlet names in titles are stripped before resolving, so a "Telemundo Atlanta" story about Boston does not land in Fulton.
-- **Privacy:** raw events (URLs, snippets) are deleted after 72 hours. Only daily per-county aggregates are kept. The public JSON has no snippets or handles. Signals from openly published sources (news, official, civic, consulate) carry a link to the article or statement; social, call and traffic signals never do, and links disappear with the event at 72 hours. The Caddy site block discards access logs.
+- **Privacy:** raw events (URLs, snippets) are deleted after 72 hours. Only daily per-county aggregates are kept. The public JSON has no snippets or handles. Signals from sources marked `link: true` in `config/sources.yaml` (public articles and statements) carry a link to the article or statement; raw data feeds never do; social, call and traffic signals never do, and links disappear with the event at 72 hours. The Caddy site block discards access logs.
 
 ## Deployment
 

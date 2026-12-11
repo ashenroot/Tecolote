@@ -19,7 +19,8 @@ def settings(tmp_path):
 
 
 def test_rss_to_data_json(cfg, store, tmp_path):
-    src = Source(id="fixture", kind="rss", url=f"file://{FIXTURE}", source_class="news")
+    src = Source(id="fixture", kind="rss", url=f"file://{FIXTURE}", source_class="news", link=True)
+    cfg.sources.append(src)
     added = rss.collect(src, cfg, store, settings(tmp_path), now=NOW)
     assert added == 2        # Norcross raid (syndicated copy collapsed) + Coweta checkpoint
 
@@ -106,3 +107,11 @@ def test_social_signals_carry_no_link(cfg, store, tmp_path):
     data = publish(cfg, store, tmp_path / "web", now=NOW)
     assert "url" not in data["signals"][0] and "source" not in data["signals"][0]
     assert "example.com" not in (tmp_path / "web" / "data.json").read_text()
+
+
+def test_unlinked_source_carries_no_link(cfg, store, tmp_path):
+    src = Source(id="feed", kind="rss", url=f"file://{FIXTURE}", source_class="news")   # link defaults to False
+    cfg.sources.append(src)
+    rss.collect(src, cfg, store, settings(tmp_path), now=NOW)
+    data = publish(cfg, store, tmp_path / "web", now=NOW)
+    assert data["signals"] and all("url" not in g for g in data["signals"])

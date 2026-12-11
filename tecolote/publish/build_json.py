@@ -2,7 +2,8 @@
 
 data.json carries no snippets, handles or addresses: counties, levels, event types,
 source classes and times. A signal also carries a link to the published article or
-statement it came from, but only for source classes that publish openly (LINKABLE).
+statement it came from, but only for sources marked `link: true` (public articles and statements) whose class
+publishes openly (LINKABLE). Data feeds are never linked.
 Social, call and traffic signals never carry a link.
 """
 from __future__ import annotations
@@ -47,6 +48,7 @@ def build(cfg: Config, store: Store, now: datetime | None = None) -> tuple[dict,
     hot = [c["name"] for c in counties if c["metro"] and c["level_n"] == metro_level and metro_level > 0]
 
     names = {src.id: (src.name or src.id) for src in cfg.sources}
+    linked = {src.id for src in cfg.sources if src.link}
     seen, signals = set(), []
     for r in store.recent_events(now - timedelta(hours=cfg.scoring["window_hours"])):
         key = (r["origin_id"], r["county_fips"])
@@ -60,7 +62,7 @@ def build(cfg: Config, store: Store, now: datetime | None = None) -> tuple[dict,
             "observed_at": r["observed_at"],
             "tier": tier(r["confidence"] * cfg.classes[r["source_class"]].weight),
         }
-        if r["source_class"] in LINKABLE and (r["url"] or "").startswith(("http://", "https://")):
+        if r["source"] in linked and r["source_class"] in LINKABLE and (r["url"] or "").startswith(("http://", "https://")):
             sig["url"] = r["url"]
             sig["source"] = names.get(r["source"], r["source"])
         signals.append(sig)

@@ -29,6 +29,7 @@ class Source:
     query: str = ""      # gnews only
     lang: str = "en"     # gnews only: en | es
     name: str = ""       # shown on the page next to the link; defaults to the id
+    link: bool = False   # publish a link to the article/statement. Off by default: data feeds stay unlinked
 
     def __post_init__(self) -> None:
         if self.kind == "gnews":
