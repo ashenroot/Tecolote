@@ -7,7 +7,7 @@ const STORE_KEY = "tecolote.counties";
 const STALE_MINUTES = 20;
 
 const EN = {
-  tagline: "Eyes open. Cool head.", updated: "Updated",
+  tagline: "Icy conditions: know before you go.", updated: "Updated",
   metro: "CURRENT LEVEL · METRO ATLANTA", live: "Live sightings", live_link: "See the map on iceout.org →",
   by_county: "Level by county", county_note: "Last 72 hours · county level, never addresses",
   legend: "Low: normal activity · Moderate: one signal · Elevated: signals agree · High: confirmed by several sources",
